@@ -5,7 +5,7 @@ import { loadChecklists } from '../../../src/server/config/checklists';
 import { createMappingApi } from '../../../src/server/mapping/mappingApi';
 import { rawToValue } from '../../../src/server/controls/controlEngine';
 
-const MUST_HAVE = ['gear', 'gear_actual', 'flaps', 'spoilers', 'autobrake', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights'];
+const MUST_HAVE = ['gear', 'gear_actual', 'flaps', 'spoilers', 'spoilers_arm', 'autobrake', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights'];
 const NICE_TO_HAVE = ['seatbelts', 'no_smoking', 'xpdr_tcas', 'apu_master', 'apu_start', 'apu_bleed', 'wing_anti_ice', 'eng_anti_ice'];
 
 describe('inibuilds-a380.yaml', () => {
@@ -41,6 +41,41 @@ describe('inibuilds-a380.yaml', () => {
     expect(rawToValue(g.positions, 0.005)).toBe('TRANSIT');
     expect(rawToValue(g.positions, 0.0003)).toBe('TRANSIT');
     expect(rawToValue(g.positions, 1)).toBe('DOWN'); // still correct if the scale is ever fixed
+  });
+
+  it('speedbrake lever maps the five detents measured in the cockpit', () => {
+    const s = real.controls.find(c => c.id === 'spoilers')!;
+    expect(s.read).toBe('(L:INI_SPOILERS_HANDLE_POSITION)');
+    expect(s.positions.map(p => p.value)).toEqual(['RET', '1', '2', '3', 'FULL']);
+    const measured: [number, string][] = [[0, 'RET'], [0.2522888, '1'], [0.486633, '2'], [0.719451, '3'], [1, 'FULL']];
+    for (const [raw, v] of measured) expect(rawToValue(s.positions, raw), String(raw)).toBe(v);
+    expect(rawToValue(s.positions, 0.12)).toBeNull(); // between detents = unknown, not a guess
+    // confirmation must come from the aircraft's own variable, never the one we write
+    for (const p of s.positions) expect(p.set, p.value).not.toContain('INI_SPOILERS_HANDLE_POSITION');
+  });
+
+  it('ground spoilers arm is its own control, read from the aircraft variable', () => {
+    const a = real.controls.find(c => c.id === 'spoilers_arm')!;
+    expect(a.read).toBe('(L:INI_SPOILERS_ARMED)');
+    expect(rawToValue(a.positions, 1)).toBe('ARMED');
+    expect(rawToValue(a.positions, 0)).toBe('DISARMED');
+    for (const p of a.positions) expect(p.set, p.value).not.toContain('INI_SPOILERS_ARMED');
+  });
+
+  it('autobrake is a read-only readout with the knob values measured in the cockpit', () => {
+    const ab = real.controls.find(c => c.id === 'autobrake')!;
+    expect(ab.read).toBe('(L:INI_AUTOBRAKE_LEVEL)');
+    expect(ab.positions.every(p => !p.set)).toBe(true);
+    expect(rawToValue(ab.positions, 5)).toBe('LO');
+    expect(rawToValue(ab.positions, 6)).toBe('2');
+    expect(rawToValue(ab.positions, 7)).toBe('3');
+    expect(rawToValue(ab.positions, 8)).toBe('HI');
+  });
+
+  it('controls confirmed working in the cockpit are marked verified', () => {
+    for (const id of ['gear', 'gear_actual', 'flaps', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights']) {
+      expect(real.controls.find(c => c.id === id)!.verified, id).toBe(true);
+    }
   });
 
   it('flaps positions are exactly 0/1/2/3/FULL', () => {

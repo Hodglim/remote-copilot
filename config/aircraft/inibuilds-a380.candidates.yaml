@@ -65,24 +65,30 @@ flaps_actual:
 
 spoilers:
   reads:
-    - "(A:SPOILERS ARMED, Bool) if{ 1 } els{ (A:SPOILERS HANDLE POSITION, Percent over 100) 0.95 > if{ 2 } els{ (A:SPOILERS HANDLE POSITION, Percent over 100) 0.05 < if{ 0 } els{ -1 } } }"
-    - "(A:SPOILERS ARMED, Bool)"
-    - "(A:SPOILERS HANDLE POSITION, Percent over 100)"
-    - "(L:INI_SPOILERS_ARMED)"
     - "(L:INI_SPOILERS_HANDLE_POSITION)"
+    - "(A:SPOILERS HANDLE POSITION, Percent over 100)"
   writes:
-    - "0 (>K:SPOILERS_ARM_SET) 0 (>K:SPOILERS_SET)"
-    - "0 (>K:SPOILERS_SET) 1 (>K:SPOILERS_ARM_SET)"
-    - "0 (>K:SPOILERS_ARM_SET) 16383 (>K:SPOILERS_SET)"
-    - "(>K:SPOILERS_ARM_ON)"
-    - "(>K:SPOILERS_ARM_OFF)"
+    - "0 (>K:SPOILERS_SET)"
+    - "4133 (>K:SPOILERS_SET)"
+    - "7972 (>K:SPOILERS_SET)"
+    - "11787 (>K:SPOILERS_SET)"
+    - "16383 (>K:SPOILERS_SET)"
     - "(>K:SPOILERS_ON)"
     - "(>K:SPOILERS_OFF)"
+  notes: "Lever only (arming is spoilers_arm). Measured 2026-12-10: INI handle 0/0.2523/0.4866/0.7195/1; A: handle 0/0.304/0.625/0.757/0.852. First five writes are RET/1/2/3/FULL scaled onto K:SPOILERS_SET (0-16383) - untested; if a detent reads short, retune that number. Never confirm via a write to the INI handle variable itself."
+
+spoilers_arm:
+  reads:
+    - "(L:INI_SPOILERS_ARMED)"
+    - "(A:SPOILERS ARMED, Bool)"
+  writes:
+    - "0 (>K:SPOILERS_ARM_SET)"
+    - "1 (>K:SPOILERS_ARM_SET)"
+    - "(>K:SPOILERS_ARM_ON)"
+    - "(>K:SPOILERS_ARM_OFF)"
     - "1 (>K:INI.SPOILERS_ARM_ON)"
     - "1 (>K:INI.SPOILERS_ARM_OFF)"
-    - "1 (>L:INI_SPOILERS_ARMED)"
-    - "0 (>L:INI_SPOILERS_ARMED)"
-  notes: "First read combines armed + handle into 0 RETRACTED / 1 ARMED / 2 FULL (-1 = part extended). First three writes are RETRACTED, ARMED, FULL. INI.SPOILERS_ARM_ON/OFF are custom events on the iniBuilds A350 (HubHop); L:INI_SPOILERS_* are iniBuilds A300/A320 names."
+  notes: "Arming is independent of the lever on the A380. L:INI_SPOILERS_ARMED measured 1 armed / 0 not (2026-12-10). K:SPOILERS_ARM_SET seen to arm/disarm during the first test."
 
 autobrake:
   reads:

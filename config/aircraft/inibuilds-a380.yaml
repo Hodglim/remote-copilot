@@ -1,5 +1,5 @@
 # iniBuilds A380 Airliner (MSFS 2024) control map. FIRST DRAFT: nothing here has been tested in the sim.
-# Every control is verified: false until Darren checks it on the #/mapping page (see README).
+# Controls start verified: false and are flipped to true once Darren confirms them in the cockpit (see README).
 # Alternatives for each control live in inibuilds-a380.candidates.yaml.
 #
 # `match` is deliberately narrower than "A380": the mock aircraft is titled "Mock A380" and maps are tried in
@@ -21,8 +21,8 @@ controls:
     positions:
       - { value: "UP", label: "UP", raw: 0, set: "(>K:GEAR_UP)" }
       - { value: "DOWN", label: "DOWN", raw: 1, set: "(>K:GEAR_DOWN)" }
-    verified: false
-    notes: "Standard SimVar + K-events (no A380 gear preset on HubHop). Medium confidence: iniBuilds may drive its own lever L-var instead (try L:INI_GEAR_HANDLE_STATUS from candidates)."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). Standard SimVar + K-events (no A380 gear preset on HubHop). Medium confidence: iniBuilds may drive its own lever L-var instead (try L:INI_GEAR_HANDLE_STATUS from candidates)."
   - id: gear_actual
     label: Gear position
     group: Gear & Flaps
@@ -49,8 +49,8 @@ controls:
       - { value: "2", label: "2", raw: 2, set: "(>K:FLAPS_2)" }
       - { value: "3", label: "3", raw: 3, set: "(>K:FLAPS_3)" }
       - { value: "FULL", label: "FULL", raw: 4, set: "(>K:FLAPS_DOWN)" }
-    verified: false
-    notes: "Standard SimVar + K-events (no A380 flaps preset on HubHop). Medium confidence; check whether 1 and 1+F give different handle indexes (would shift 2/3/FULL up by one)."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). Standard SimVar + K-events (no A380 flaps preset on HubHop). Medium confidence; check whether 1 and 1+F give different handle indexes (would shift 2/3/FULL up by one)."
   - id: flaps_actual
     label: Flap surfaces
     group: Gear & Flaps
@@ -67,27 +67,43 @@ controls:
     label: Speedbrake
     group: Gear & Flaps
     kind: lever
-    read: "(A:SPOILERS ARMED, Bool) if{ 1 } els{ (A:SPOILERS HANDLE POSITION, Percent over 100) 0.95 > if{ 2 } els{ (A:SPOILERS HANDLE POSITION, Percent over 100) 0.05 < if{ 0 } els{ -1 } } }"
+    # Read measured in the cockpit 2026-12-10: detents 0 / 0.2523 / 0.4866 / 0.7195 / 1.
+    # Ranges sit around each detent; a lever between detents reads as unknown.
+    read: "(L:INI_SPOILERS_HANDLE_POSITION)"
     positions:
-      - { value: "RETRACTED", label: "RETRACTED", raw: 0, set: "0 (>K:SPOILERS_ARM_SET) 0 (>K:SPOILERS_SET)" }
-      - { value: "ARMED", label: "ARMED", raw: 1, set: "0 (>K:SPOILERS_SET) 1 (>K:SPOILERS_ARM_SET)" }
-      - { value: "FULL", label: "FULL", raw: 2, set: "0 (>K:SPOILERS_ARM_SET) 16383 (>K:SPOILERS_SET)" }
+      - { value: "RET", label: "RET", raw: [0, 0.08], set: "0 (>K:SPOILERS_SET)" }
+      - { value: "1", label: "1", raw: [0.17, 0.33], set: "4133 (>K:SPOILERS_SET)" }
+      - { value: "2", label: "2", raw: [0.41, 0.56], set: "7972 (>K:SPOILERS_SET)" }
+      - { value: "3", label: "3", raw: [0.64, 0.80], set: "11787 (>K:SPOILERS_SET)" }
+      - { value: "FULL", label: "FULL", raw: [0.92, 1], set: "16383 (>K:SPOILERS_SET)" }
     verified: false
-    notes: "Standard SimVars/K-events combined into one value (a part-extended lever reads -1 = unknown). Low-medium confidence: the iniBuilds A350 needs its own INI.SPOILERS_ARM_ON/OFF events (see candidates)."
+    notes: "Read (L:INI_SPOILERS_HANDLE_POSITION) measured in cockpit 2026-12-10. Writes are standard K:SPOILERS_SET scaled to each detent (0-16383) - untested; the K-event scale may not line up with the iniBuilds lever, in which case positions will show 'Didn't take' and need retuning. Position names are placeholders (RET/1/2/3/FULL)."
+  - id: spoilers_arm
+    label: Ground spoilers
+    group: Gear & Flaps
+    kind: toggle
+    read: "(L:INI_SPOILERS_ARMED)"
+    positions:
+      - { value: "DISARMED", label: "DISARMED", raw: 0, set: "0 (>K:SPOILERS_ARM_SET)" }
+      - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>K:SPOILERS_ARM_SET)" }
+    verified: false
+    notes: "Arming is independent of the lever on the A380. Read (L:INI_SPOILERS_ARMED) measured 2026-12-10 (1 armed / 0 not). K:SPOILERS_ARM_SET was seen to arm/disarm in the sim during the first test; confirm both ways with the new readback."
   - id: autobrake
     label: Auto brake
     group: Gear & Flaps
     kind: multi
     read: "(L:INI_AUTOBRAKE_LEVEL)"
+    # READ-ONLY for now: no position has a `set`. Writing these numbers to the L-var did not
+    # turn the knob (the aircraft reset it), and reading back our own write would lie.
     positions:
-      - { value: "DISARM", label: "DISARM", raw: 0, set: "0 (>L:INI_AUTOBRAKE_LEVEL)" }
-      - { value: "LO", label: "LO", raw: 1, set: "1 (>L:INI_AUTOBRAKE_LEVEL)" }
-      - { value: "2", label: "2", raw: 2, set: "2 (>L:INI_AUTOBRAKE_LEVEL)" }
-      - { value: "3", label: "3", raw: 3, set: "3 (>L:INI_AUTOBRAKE_LEVEL)" }
-      - { value: "HI", label: "HI", raw: 4, set: "4 (>L:INI_AUTOBRAKE_LEVEL)" }
-      - { value: "RTO", label: "RTO", raw: 5, set: "5 (>L:INI_AUTOBRAKE_LEVEL)" }
+      - { value: "DISARM", label: "DISARM", raw: 0 }
+      - { value: "LO", label: "LO", raw: 5 }
+      - { value: "2", label: "2", raw: 6 }
+      - { value: "3", label: "3", raw: 7 }
+      - { value: "HI", label: "HI", raw: 8 }
+      - { value: "RTO", label: "RTO", raw: 4 }
     verified: false
-    notes: "LOW confidence guess. L:INI_AUTOBRAKE_LEVEL is the iniBuilds A320/A340 variable; the raw numbers are guesses (the A380 knob also has BTV). HubHop's only A380 autobrake preset is 'RTO armed: 1 (>L:INI_AUTOBRAKE_ARMED_CMD)'. Standard A:AUTO BRAKE SWITCH CB is in candidates."
+    notes: "Knob values measured in cockpit 2026-12-10: LO=5, 2=6, 3=7, HI=8; BTV won't stay selected. DISARM=0 and RTO=4 are PROVISIONAL (inferred) - confirm on the mapping page. Writes TBD: find a command that turns the knob (candidates) and confirm it via this read."
   # ---------------------------------------------------------------- Lights
   - id: beacon
     label: Beacon
@@ -97,8 +113,8 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 1, set: "1 (>L:INI_LIGHTS_BEACON)" }
       - { value: "ON", label: "ON", raw: 0, set: "0 (>L:INI_LIGHTS_BEACON)" }
-    verified: false
-    notes: "HubHop iniBuilds A380 presets 'Beacon on: 0' / 'Beacon off: 1'. Medium-high confidence (note the A350 uses the opposite numbering)."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). HubHop iniBuilds A380 presets 'Beacon on: 0' / 'Beacon off: 1'. Medium-high confidence (note the A350 uses the opposite numbering)."
   - id: strobe
     label: Strobe
     group: Lights
@@ -108,8 +124,8 @@ controls:
       - { value: "OFF", label: "OFF", raw: 2, set: "2 (>L:INI_LIGHTS_STROBE)" }
       - { value: "AUTO", label: "AUTO", raw: 1, set: "1 (>L:INI_LIGHTS_STROBE)" }
       - { value: "ON", label: "ON", raw: 0, set: "0 (>L:INI_LIGHTS_STROBE)" }
-    verified: false
-    notes: "HubHop iniBuilds A380 'Strobe on: 0', 'Strobe off: 1'; the switch has ON/AUTO/OFF, so 1 is probably AUTO and 2 OFF (as on the iniBuilds A350). Medium confidence for ON, low for AUTO/OFF."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). HubHop iniBuilds A380 'Strobe on: 0', 'Strobe off: 1'; the switch has ON/AUTO/OFF, so 1 is probably AUTO and 2 OFF (as on the iniBuilds A350). Medium confidence for ON, low for AUTO/OFF."
   - id: landing_lights
     label: Landing lights
     group: Lights
@@ -118,8 +134,8 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 1, set: "1 (>L:INI_LIGHTS_LANDING)" }
       - { value: "ON", label: "ON", raw: 0, set: "0 (>L:INI_LIGHTS_LANDING)" }
-    verified: false
-    notes: "HubHop iniBuilds A380 'Landing light on: 0' / 'off: 1'. Medium-high confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). HubHop iniBuilds A380 'Landing light on: 0' / 'off: 1'. Medium-high confidence."
   - id: nose_light
     label: Nose light
     group: Lights
@@ -129,8 +145,8 @@ controls:
       - { value: "OFF", label: "OFF", raw: 2, set: "2 (>L:INI_LIGHTS_NOSE)" }
       - { value: "TAXI", label: "TAXI", raw: 1, set: "1 (>L:INI_LIGHTS_NOSE)" }
       - { value: "TO", label: "TO", raw: 0, set: "0 (>L:INI_LIGHTS_NOSE)" }
-    verified: false
-    notes: "HubHop iniBuilds A380 'Nose light TO: 0', 'Taxi: 1', 'OFF: 2'. High confidence (matches the A350 too)."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). HubHop iniBuilds A380 'Nose light TO: 0', 'Taxi: 1', 'OFF: 2'. High confidence (matches the A350 too)."
   - id: turnoff_lights
     label: Runway turnoff
     group: Lights
@@ -139,8 +155,8 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 1, set: "1 (>L:INI_TURNOFF_LIGHT_SWITCH)" }
       - { value: "ON", label: "ON", raw: 0, set: "0 (>L:INI_TURNOFF_LIGHT_SWITCH)" }
-    verified: false
-    notes: "HubHop iniBuilds A380 'RWY TURN OFF & CAMERA ON: 0' / 'OFF: 1'. Medium-high confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). HubHop iniBuilds A380 'RWY TURN OFF & CAMERA ON: 0' / 'OFF: 1'. Medium-high confidence."
   # ---------------------------------------------------------------- Cabin signs
   - id: seatbelts
     label: Seat belts

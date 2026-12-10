@@ -37,9 +37,19 @@ controls:
     kind: lever
     read: "(L:MOCK_SPOILERS)"
     positions:
-      - { value: "RETRACTED", label: "RETRACTED", raw: 0, set: "0 (>L:MOCK_SPOILERS)" }
-      - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>L:MOCK_SPOILERS)" }
-      - { value: "FULL", label: "FULL", raw: 2, set: "2 (>L:MOCK_SPOILERS)" }
+      - { value: "RET", label: "RET", raw: 0, set: "0 (>L:MOCK_SPOILERS)" }
+      - { value: "1", label: "1", raw: 1, set: "1 (>L:MOCK_SPOILERS)" }
+      - { value: "2", label: "2", raw: 2, set: "2 (>L:MOCK_SPOILERS)" }
+      - { value: "3", label: "3", raw: 3, set: "3 (>L:MOCK_SPOILERS)" }
+      - { value: "FULL", label: "FULL", raw: 4, set: "4 (>L:MOCK_SPOILERS)" }
+  - id: spoilers_arm
+    label: Ground spoilers
+    group: Gear & Flaps
+    kind: toggle
+    read: "(L:MOCK_SPOILERS_ARM)"
+    positions:
+      - { value: "DISARMED", label: "DISARMED", raw: 0, set: "0 (>L:MOCK_SPOILERS_ARM)" }
+      - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>L:MOCK_SPOILERS_ARM)" }
   - id: autobrake
     label: Auto brake
     group: Gear & Flaps

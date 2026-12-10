@@ -99,7 +99,7 @@ describe('mock-a380.yaml', () => {
   const get = (id: string) => map.controls.find(c => c.id === id)!;
   it('loads with expected controls', () => {
     expect(map.controls.map(c => c.id)).toEqual(expect.arrayContaining(
-      ['gear', 'gear_actual', 'flaps', 'spoilers', 'autobrake', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights', 'seatbelts_mock']));
+      ['gear', 'gear_actual', 'flaps', 'spoilers', 'spoilers_arm', 'autobrake', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights', 'seatbelts_mock']));
   });
   it('gear_actual is read-only indicator with ranges', () => {
     const g = get('gear_actual');

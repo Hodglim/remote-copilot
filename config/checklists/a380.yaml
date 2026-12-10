@@ -26,7 +26,7 @@
   items:
     - { challenge: Engine anti-ice, response: "AS REQUIRED" }
     - { challenge: Pitch trim, response: "__ SET" }
-    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers, equals: ARMED } }
+    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers_arm, equals: ARMED } }
     - { challenge: Flaps, response: "__ SET", autoCheck: { control: flaps, equals: ["1", "2", "3"] } }
     - { challenge: Flight controls, response: CHECKED }
     - { challenge: ECAM status, response: CHECKED }
@@ -37,7 +37,7 @@
   items:
     - { challenge: Flight controls, response: CHECKED }
     - { challenge: Flaps, response: "__ SET", autoCheck: { control: flaps, equals: ["1", "2", "3"] } }
-    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers, equals: ARMED } }
+    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers_arm, equals: ARMED } }
     - { challenge: Autobrake, response: RTO, autoCheck: { control: autobrake, equals: RTO } }
     - { challenge: Strobe lights, response: "AUTO / ON", autoCheck: { control: strobe, equals: ["AUTO", "ON"] } }
     - { challenge: Nose light, response: TO, autoCheck: { control: nose_light, equals: TO } }
@@ -50,7 +50,7 @@
   items:
     - { challenge: Landing gear, response: UP, autoCheck: { control: gear, equals: UP } }
     - { challenge: Flaps, response: RETRACTED, autoCheck: { control: flaps, equals: "0" } }
-    - { challenge: Ground spoilers, response: DISARMED, autoCheck: { control: spoilers, equals: RETRACTED } }
+    - { challenge: Ground spoilers, response: DISARMED, autoCheck: { control: spoilers_arm, equals: DISARMED } }
     - { challenge: Packs, response: ON }
     - { challenge: Altimeters, response: "QNH / STD" }
 
@@ -68,14 +68,14 @@
   title: Landing
   items:
     - { challenge: Landing gear, response: DOWN, autoCheck: { control: gear, equals: DOWN } }
-    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers, equals: ARMED } }
+    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers_arm, equals: ARMED } }
     - { challenge: Flaps, response: "__ SET", autoCheck: { control: flaps, equals: ["3", "FULL"] } }
     - { challenge: ECAM memo, response: "LANDING NO BLUE" }
 
 - id: after-landing
   title: After Landing
   items:
-    - { challenge: Ground spoilers, response: DISARMED, autoCheck: { control: spoilers, equals: RETRACTED } }
+    - { challenge: Ground spoilers, response: DISARMED, autoCheck: { control: spoilers_arm, equals: DISARMED } }
     - { challenge: Flaps, response: RETRACTED, autoCheck: { control: flaps, equals: "0" } }
     - { challenge: Landing lights, response: OFF, autoCheck: { control: landing_lights, equals: "OFF" } }
     - { challenge: Strobe lights, response: AUTO, autoCheck: { control: strobe, equals: "AUTO" } }
