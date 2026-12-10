@@ -30,11 +30,14 @@ controls:
     display: indicator
     read: "(A:GEAR TOTAL PCT EXTENDED, Percent over 100)"
     positions:
-      - { value: "UP", label: "UP", raw: [0, 0.01] }
-      - { value: "DOWN", label: "DOWN", raw: [0.99, 1] }
-      - { value: "TRANSIT", label: "TRANSIT", raw: [0.01, 0.99] }
-    verified: false
-    notes: "Standard SimVar for actual gear extension. High confidence the SimVar is populated (sim gear model), unverified on this aircraft."
+      # Measured in the cockpit 2026-12-10: the A380 reports this 100x smaller than standard
+      # (fully down = 0.01, fully up = 0, falling smoothly through transit). DOWN also accepts
+      # up to 1 in case iniBuilds ever fix the scale.
+      - { value: "UP", label: "UP", raw: [0, 0.0001] }
+      - { value: "DOWN", label: "DOWN", raw: [0.0099, 1] }
+      - { value: "TRANSIT", label: "TRANSIT", raw: [0.0001, 0.0099] }
+    verified: true
+    notes: "Standard SimVar for actual gear extension; on the iniBuilds A380 it reads 0.01 down / 0 up (measured 2026-12-10). Ranges rescaled; verified in the cockpit 2026-12-10 (DOWN / TRANSIT / UP)."
   - id: flaps
     label: Flaps
     group: Gear & Flaps

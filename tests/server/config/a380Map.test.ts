@@ -3,6 +3,7 @@ import { basename } from 'node:path';
 import { findMap, loadControlMaps } from '../../../src/server/config/controlMap';
 import { loadChecklists } from '../../../src/server/config/checklists';
 import { createMappingApi } from '../../../src/server/mapping/mappingApi';
+import { rawToValue } from '../../../src/server/controls/controlEngine';
 
 const MUST_HAVE = ['gear', 'gear_actual', 'flaps', 'spoilers', 'autobrake', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights'];
 const NICE_TO_HAVE = ['seatbelts', 'no_smoking', 'xpdr_tcas', 'apu_master', 'apu_start', 'apu_bleed', 'wing_anti_ice', 'eng_anti_ice'];
@@ -29,11 +30,17 @@ describe('inibuilds-a380.yaml', () => {
     expect(ids).toEqual(expect.arrayContaining([...NICE_TO_HAVE, 'flaps_actual']));
   });
 
-  it('is an unverified draft with notes on every control', () => {
-    for (const c of real.controls) {
-      expect(c.verified, c.id).toBe(false);
-      expect(c.notes, c.id).toBeTruthy();
-    }
+  it('has notes on every control', () => {
+    for (const c of real.controls) expect(c.notes, c.id).toBeTruthy();
+  });
+
+  it('gear_actual matches the A380 scale measured in the cockpit (down = 0.01, up = 0)', () => {
+    const g = real.controls.find(c => c.id === 'gear_actual')!;
+    expect(rawToValue(g.positions, 0)).toBe('UP');
+    expect(rawToValue(g.positions, 0.0099999998)).toBe('DOWN'); // 0.01 after float32 transfer
+    expect(rawToValue(g.positions, 0.005)).toBe('TRANSIT');
+    expect(rawToValue(g.positions, 0.0003)).toBe('TRANSIT');
+    expect(rawToValue(g.positions, 1)).toBe('DOWN'); // still correct if the scale is ever fixed
   });
 
   it('flaps positions are exactly 0/1/2/3/FULL', () => {

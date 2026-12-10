@@ -10,7 +10,22 @@ function hideUnverified(): boolean {
   try { return new URLSearchParams(location.search).has('hideUnverified'); } catch { return false; }
 }
 
+function Readout({ v }: { v: ControlView }) {
+  const cur = v.positions.find((p) => p.active);
+  return (
+    <div class="ctl ctl-readout" data-control={v.id}>
+      <div class="ctl-head">
+        <span class="ctl-label">{v.label}</span>
+        <span class="chip-readout">readout</span>
+        {v.unverified && !hideUnverified() && <span class="chip-unverified">unverified</span>}
+      </div>
+      <div class={`readout-value${cur ? '' : ' unknown'}`} aria-live="polite">{cur ? cur.label : '—'}</div>
+    </div>
+  );
+}
+
 function Control({ v, kind, send }: { v: ControlView; kind: string; send: (m: ClientMsg) => void }) {
+  if (v.indicator) return <Readout v={v} />;
   return (
     <div class={`ctl ctl-${kind}${v.indicator ? ' ctl-indicator' : ''}`} data-control={v.id}>
       <div class="ctl-head">

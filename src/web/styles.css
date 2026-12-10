@@ -21,7 +21,8 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
   gap: 8px;
   padding: 8px;
   grid-template-columns: 260px 1fr 340px;
-  grid-template-rows: auto 1fr auto;
+  /* Controls row is capped so it can never squeeze the map row; it scrolls internally. */
+  grid-template-rows: auto minmax(260px, 1fr) fit-content(45vh);
   grid-template-areas:
     "header header header"
     "telemetry map checklists"
@@ -68,6 +69,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
     height: auto;
     grid-template-columns: 1fr;
     grid-template-rows: none;
+    grid-auto-rows: auto;
     grid-template-areas: "header" "telemetry" "map" "checklists" "controls";
   }
   .area.map { min-height: 320px; }
@@ -96,8 +98,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 
 /* Controls */
 .controls-panel { position: relative; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; align-items: stretch; justify-content: flex-start; }
-.ctl-group-title { margin: 0 0 6px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
-.ctl { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--border); }
+.ctl-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 12px; }
+.ctl-group-title { grid-column: 1 / -1; margin: 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.ctl { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: rgba(255, 255, 255, 0.02); }
 .ctl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ctl-label { font-size: 16px; font-weight: 600; }
 .chip-unverified { font-size: 11px; color: var(--warn); border: 1px solid var(--warn); border-radius: 10px; padding: 1px 7px; }
@@ -106,7 +109,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .badge-failed { color: #fff; background: var(--bad); }
 .badge-unknown { color: var(--warn); border: 1px solid var(--warn); }
 .ctl-positions { display: flex; flex-wrap: wrap; gap: 6px; }
-.ctl-positions .pos { flex: 1 1 0; min-width: 64px; min-height: 48px; padding: 6px 12px; font: 600 16px var(--font); color: var(--text); background: var(--bg); border: 2px solid var(--border); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.ctl-positions .pos { flex: 1 1 0; min-width: 44px; min-height: 44px; padding: 4px 8px; font: 600 15px var(--font); color: var(--text); background: var(--bg); border: 2px solid var(--border); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .ctl-positions .pos:disabled { cursor: not-allowed; opacity: 0.55; }
 .ctl-positions button.pos:not(:disabled):hover { border-color: var(--dim); }
 .ctl-positions .pos.active { background: var(--ok); border-color: var(--ok); color: #04210f; opacity: 1; }
@@ -114,6 +117,11 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .ctl-positions .lamp { cursor: default; flex: 0 1 auto; }
 .ctl-lever .ctl-positions { flex-wrap: nowrap; }
 @keyframes ctl-pulse { 50% { box-shadow: 0 0 0 4px rgba(90, 209, 255, 0.35); } }
+/* Readouts: display-only, deliberately not button-like (no fill, dashed outline, value text only). */
+.ctl-readout { border-style: dashed; background: transparent; justify-content: space-between; }
+.chip-readout { font-size: 11px; color: var(--dim); border: 1px solid var(--border); border-radius: 10px; padding: 1px 7px; text-transform: uppercase; letter-spacing: 0.08em; }
+.readout-value { font: 600 22px var(--mono); color: var(--ok); padding: 6px 2px; letter-spacing: 0.04em; }
+.readout-value.unknown { color: var(--dim); }
 .ctl-toast { position: sticky; top: 0; z-index: 5; background: var(--bad); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
 
 /* Checklists */
