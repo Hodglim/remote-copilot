@@ -1,0 +1,78 @@
+:root {
+  --bg: #0b0f14;
+  --panel: #131a22;
+  --border: #243040;
+  --text: #d8e2ee;
+  --dim: #7b8a9c;
+  --accent: #5ad1ff;
+  --ok: #3ddc84;
+  --bad: #ff5c5c;
+  --warn: #ffb84d;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); }
+
+.app {
+  display: grid;
+  height: 100%;
+  gap: 8px;
+  padding: 8px;
+  grid-template-columns: 260px 1fr 340px;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header header"
+    "telemetry map checklists"
+    "controls controls controls";
+}
+.banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: var(--warn); color: #1a1200; text-align: center;
+  font-weight: 700; padding: 4px;
+}
+.banner + .header { margin-top: 28px; }
+.area.header { grid-area: header; }
+.area.telemetry { grid-area: telemetry; }
+.area.map { grid-area: map; }
+.area.checklists { grid-area: checklists; }
+.area.controls { grid-area: controls; }
+
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-height: 0; overflow: auto; }
+.placeholder { display: flex; align-items: center; justify-content: center; color: var(--dim); }
+.area.controls { min-height: 120px; }
+
+.header { display: flex; align-items: center; gap: 24px; padding: 4px 8px; }
+.header h1 { margin: 0; font-size: 16px; letter-spacing: 0.15em; color: var(--accent); }
+.route { font-size: 22px; font-weight: 700; font-family: var(--mono); }
+.sim { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+.sim.connected .dot { background: var(--ok); }
+.sim.connected { color: var(--text); }
+.clients { color: var(--dim); font-size: 13px; }
+.badge.offline { background: var(--bad); color: #fff; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+.logout { margin-left: auto; }
+.logout button { background: transparent; color: var(--dim); border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.logout button:hover { color: var(--text); border-color: var(--dim); }
+
+.telemetry { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
+.tele-row { display: grid; grid-template-columns: 3.2em 1fr 2.4em; align-items: baseline; gap: 6px; }
+.tele-label { color: var(--dim); font-size: 14px; letter-spacing: 0.1em; }
+.tele-value { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 40px; font-weight: 600; text-align: right; color: var(--text); }
+.tele-unit { color: var(--dim); font-size: 14px; }
+
+@media (max-width: 899px) {
+  html, body, #app { height: auto; }
+  .app {
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-template-areas: "header" "telemetry" "map" "checklists" "controls";
+  }
+  .area.map { min-height: 320px; }
+  .header { flex-wrap: wrap; gap: 8px 16px; }
+  .telemetry { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+  .tele-row { grid-template-columns: auto auto auto; }
+  .tele-value { font-size: 30px; }
+}

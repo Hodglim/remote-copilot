@@ -10,7 +10,8 @@
     "dev": "concurrently -k \"tsx watch src/server/main.ts --mock\" \"vite\"",
     "build:web": "vite build",
     "start": "npm run build:web && tsx src/server/main.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "vite build"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
