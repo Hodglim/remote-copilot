@@ -275,3 +275,36 @@ describe('ControlEngine', () => {
     expect(changed).toHaveBeenCalled();
   });
 });
+
+describe('ControlEngine position interlocks (requires)', () => {
+  it('refuses to arm ground spoilers unless the speedbrake reads RET, with a clear reason', async () => {
+    const { sim, engine } = setup();
+    await sim.execute('2 (>L:MOCK_SPOILERS)'); // speedbrake lever at detent 2
+    await vi.advanceTimersByTimeAsync(0);
+    expect(engine.valueOf('spoilers')).toBe('2');
+    const r = engine.command('spoilers_arm', 'ARMED');
+    expect(r).toEqual({ ok: false, error: 'Ground spoilers ARMED needs Speedbrake at RET' });
+    expect(engine.states().spoilers_arm!.status).toBe('idle'); // nothing was sent
+  });
+
+  it('allows arming once the speedbrake reads RET', async () => {
+    const { engine } = setup();
+    expect(engine.valueOf('spoilers')).toBe('RET');
+    expect(engine.command('spoilers_arm', 'ARMED')).toEqual({ ok: true });
+  });
+
+  it('refuses when the required control is unknown (never guesses)', async () => {
+    const { sim, engine } = setup();
+    await sim.execute('7 (>L:MOCK_SPOILERS)'); // matches no detent → unknown
+    await vi.advanceTimersByTimeAsync(0);
+    expect(engine.valueOf('spoilers')).toBeNull();
+    expect(engine.command('spoilers_arm', 'ARMED').ok).toBe(false);
+  });
+
+  it('positions without a requirement are unaffected', async () => {
+    const { sim, engine } = setup();
+    await sim.execute('2 (>L:MOCK_SPOILERS)');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(engine.command('spoilers_arm', 'DISARMED')).toEqual({ ok: true });
+  });
+});

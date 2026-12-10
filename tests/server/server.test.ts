@@ -180,6 +180,8 @@ describe('server', () => {
     expect(m.state.aircraft).toEqual({ title: 'Mock A380', mapId: 'mock-a380' });
     expect(m.state.controls.defs.map((d) => d.id)).toContain('gear');
     expect(m.state.controls.states.gear).toBeDefined();
+    expect(m.state.controls.columns).toEqual([['Gear & Flaps'], ['Lights'], ['Cabin']]);
+    expect(m.state.controls.defs.find((d) => d.id === 'gear_actual')!.attachTo).toBe('gear');
     expect(m.state.clients).toBe(1);
     expect(m.state.checklists.lists.map((l) => l.id)).toEqual(['before-start', 'after-start']);
     expect(m.state.route).toEqual({ route: ROUTE1, error: null, loading: false });
@@ -333,7 +335,7 @@ describe('server', () => {
     await start({ mapping: createMappingApi('config/aircraft') });
     const a = await connect();
     await a.waitFor((x) => x.type === 'snapshot');
-    a.send({ type: 'mapExec', rpn: '1 (>L:Ünï)' });
+    a.send({ type: 'mapExec', rpn: '1 (>L:\u00DCn\u00EF)' }); // non-ASCII must be rejected
     expect((await a.waitFor((x) => x.type === 'error')).type).toBe('error');
     a.send({ type: 'mapExec', rpn: 'x'.repeat(1001) });
     expect((await a.waitFor((x) => x.type === 'error')).type).toBe('error');

@@ -81,6 +81,55 @@ describe('loadControlMaps', () => {
   it('rejects an empty match list', () => {
     expect(() => loadControlMaps(dirWith({ 'n.yaml': good.replace('match: ["Foo"]', 'match: []') }))).toThrow(/n\.yaml.*match/);
   });
+  it('columns is optional and loads as columns of group names', () => {
+    expect(loadControlMaps(dirWith({ 'a.yaml': good }))[0]!.columns).toBeUndefined();
+    const m = loadControlMaps(dirWith({ 'l.yaml': good + 'columns:\n  - [G]\n' }))[0]!;
+    expect(m.columns).toEqual([['G']]);
+  });
+  it('rejects columns naming a group no control uses', () => {
+    expect(() => loadControlMaps(dirWith({ 'u.yaml': good + 'columns:\n  - [G, Nope]\n' }))).toThrow(/u\.yaml.*columns.*Nope/);
+  });
+  it('rejects columns listing a group twice', () => {
+    expect(() => loadControlMaps(dirWith({ 't.yaml': good + 'columns:\n  - [G]\n  - [G]\n' }))).toThrow(/t\.yaml.*columns.*G/);
+  });
+
+  const withReadout = (attachTo: string) => good + `  - id: c1_pos
+    label: C1 position
+    group: G
+    kind: toggle
+    display: indicator
+    attachTo: ${attachTo}
+    read: "(L:C1P)"
+    positions:
+      - { value: "OFF", label: Off, raw: 0 }
+`;
+  it('attachTo links a readout to a control and reaches the dashboard def', () => {
+    const m = loadControlMaps(dirWith({ 'r.yaml': withReadout('c1') }))[0]!;
+    const c = m.controls.find(x => x.id === 'c1_pos')!;
+    expect(c.attachTo).toBe('c1');
+    expect(toDef(c).attachTo).toBe('c1');
+    expect(toDef(m.controls.find(x => x.id === 'c1')!).attachTo).toBeUndefined();
+  });
+  it('rejects attachTo naming a control that does not exist', () => {
+    expect(() => loadControlMaps(dirWith({ 'x.yaml': withReadout('nope') }))).toThrow(/x\.yaml.*c1_pos.*attachTo.*nope/);
+  });
+  const withReq = (control: string, value: string) => good.replace(
+    '      - { value: "ON", label: On, raw: 1, set: "1 (>L:C1)" }',
+    `      - { value: "ON", label: On, raw: 1, set: "1 (>L:C1)", requires: { control: ${control}, equals: [${value}] } }`,
+  );
+  it('a position can require another control to be in given positions (reaches the dashboard def)', () => {
+    const m = loadControlMaps(dirWith({ 'q.yaml': withReq('c1', 'OFF') }))[0]!;
+    const on = m.controls[0]!.positions.find(p => p.value === 'ON')!;
+    expect(on.requires).toEqual({ control: 'c1', equals: ['OFF'] });
+    expect(toDef(m.controls[0]!).positions.find(p => p.value === 'ON')!.requires).toEqual({ control: 'c1', equals: ['OFF'] });
+  });
+  it('rejects requires naming an unknown control or position', () => {
+    expect(() => loadControlMaps(dirWith({ 'qc.yaml': withReq('nope', 'OFF') }))).toThrow(/qc\.yaml.*c1.*requires.*nope/);
+    expect(() => loadControlMaps(dirWith({ 'qv.yaml': withReq('c1', 'MAYBE') }))).toThrow(/qv\.yaml.*c1.*requires.*MAYBE/);
+  });
+  it('rejects attachTo pointing at itself', () => {
+    expect(() => loadControlMaps(dirWith({ 's.yaml': withReadout('c1_pos') }))).toThrow(/s\.yaml.*c1_pos.*attachTo/);
+  });
 });
 
 describe('findMap', () => {

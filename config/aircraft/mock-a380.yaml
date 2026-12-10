@@ -1,6 +1,10 @@
 # Mock aircraft for MockSim / UI development. L-vars are L:MOCK_<CONTROL_ID_UPPER>; raw values are 0-based position indexes.
 id: mock-a380
 match: ["Mock A380"]
+columns:
+  - [Gear & Flaps]
+  - [Lights]
+  - [Cabin]
 controls:
   - id: gear
     label: Landing gear
@@ -15,6 +19,7 @@ controls:
     group: Gear & Flaps
     kind: multi
     display: indicator
+    attachTo: gear
     read: "(L:MOCK_GEAR_ACTUAL)"
     positions:
       - { value: "UP", label: "UP", raw: [0,0.01] }
@@ -49,7 +54,7 @@ controls:
     read: "(L:MOCK_SPOILERS_ARM)"
     positions:
       - { value: "DISARMED", label: "DISARMED", raw: 0, set: "0 (>L:MOCK_SPOILERS_ARM)" }
-      - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>L:MOCK_SPOILERS_ARM)" }
+      - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>L:MOCK_SPOILERS_ARM)", requires: { control: spoilers, equals: [RET] } }
   - id: autobrake
     label: Auto brake
     group: Gear & Flaps

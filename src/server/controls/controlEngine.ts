@@ -49,6 +49,7 @@ export class ControlEngine extends EventEmitter<{ changed: [] }> {
   }
 
   mapId(): string | null { return this.map?.id ?? null; }
+  columns(): string[][] | undefined { return this.map?.columns; }
   defs(): ControlDef[] { return this.defList; }
   states(): Record<string, ControlState> { return this.stateMap; }
   valueOf(id: string): string | null { return this.stateMap[id]?.value ?? null; }
@@ -63,6 +64,15 @@ export class ControlEngine extends EventEmitter<{ changed: [] }> {
     const pos = entry.positions.find(p => p.value === value);
     if (!pos) return { ok: false, error: `Control "${id}" has no position "${value}"` };
     if (!pos.set) return { ok: false, error: `Position "${value}" of control "${id}" is not settable` };
+    if (pos.requires) {
+      // Interlock: only send when the required control is READ in an allowed position (unknown = refuse).
+      const req = pos.requires;
+      const now = this.stateMap[req.control]?.value ?? null;
+      if (now === null || !req.equals.includes(now)) {
+        const reqLabel = this.byId.get(req.control)?.label ?? req.control;
+        return { ok: false, error: `${entry.label} ${pos.label} needs ${reqLabel} at ${req.equals.join(' or ')}` };
+      }
+    }
 
     this.sim.execute(pos.set).catch(() => { /* unconfirmed writes surface via the confirm timeout */ });
     if (capability === 'writeOnly') return { ok: true };

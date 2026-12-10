@@ -30,6 +30,26 @@ describe('inibuilds-a380.yaml', () => {
     expect(ids).toEqual(expect.arrayContaining([...NICE_TO_HAVE, 'flaps_actual']));
   });
 
+  it('cockpit-panel columns: Gear & Flaps | Lights | Cabin + Transponder | APU + Anti-ice', () => {
+    expect(real.columns).toEqual([['Gear & Flaps'], ['Lights'], ['Cabin', 'Transponder'], ['APU', 'Anti-ice']]);
+  });
+
+  it('ground spoilers can only be armed with the speedbrake at RET', () => {
+    const arm = real.controls.find(c => c.id === 'spoilers_arm')!;
+    expect(arm.positions.find(p => p.value === 'ARMED')!.requires).toEqual({ control: 'spoilers', equals: ['RET'] });
+    expect(arm.positions.find(p => p.value === 'DISARMED')!.requires).toBeUndefined();
+  });
+
+  it('labels fit on one row', () => {
+    expect(real.controls.find(c => c.id === 'no_smoking')!.label).toBe('No smoking');
+    expect(real.controls.find(c => c.id === 'eng_anti_ice')!.label).toBe('Engine anti-ice');
+  });
+
+  it('gear and flap readouts sit under their levers', () => {
+    expect(real.controls.find(c => c.id === 'gear_actual')!.attachTo).toBe('gear');
+    expect(real.controls.find(c => c.id === 'flaps_actual')!.attachTo).toBe('flaps');
+  });
+
   it('has notes on every control', () => {
     for (const c of real.controls) expect(c.notes, c.id).toBeTruthy();
   });

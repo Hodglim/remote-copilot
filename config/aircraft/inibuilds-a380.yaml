@@ -11,6 +11,12 @@
 # HubHop A380 presets use switch-position indexes counted from the top of the switch: 0 = ON (or TO), 1 = OFF/AUTO/TAXI, 2 = OFF.
 id: inibuilds-a380
 match: ["A380-800", "iniBuilds A380"]
+# Dashboard columns, left to right; each is a stack of group names. Groups not listed get an extra column.
+columns:
+  - [Gear & Flaps]
+  - [Lights]
+  - [Cabin, Transponder]
+  - [APU, Anti-ice]
 controls:
   # ---------------------------------------------------------------- Gear & Flaps
   - id: gear
@@ -28,6 +34,7 @@ controls:
     group: Gear & Flaps
     kind: multi
     display: indicator
+    attachTo: gear
     read: "(A:GEAR TOTAL PCT EXTENDED, Percent over 100)"
     positions:
       # Measured in the cockpit 2026-12-10: the A380 reports this 100x smaller than standard
@@ -56,6 +63,7 @@ controls:
     group: Gear & Flaps
     kind: multi
     display: indicator
+    attachTo: flaps
     read: "(A:TRAILING EDGE FLAPS LEFT PERCENT, Percent over 100)"
     positions:
       - { value: "UP", label: "UP", raw: [0, 0.01] }
@@ -85,7 +93,8 @@ controls:
     read: "(L:INI_SPOILERS_ARMED)"
     positions:
       - { value: "DISARMED", label: "DISARMED", raw: 0, set: "0 (>K:SPOILERS_ARM_SET)" }
-      - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>K:SPOILERS_ARM_SET)" }
+      # The A380 only arms ground spoilers with the speedbrake lever at RET.
+      - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>K:SPOILERS_ARM_SET)", requires: { control: spoilers, equals: [RET] } }
     verified: true
     notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). Arming is independent of the lever on the A380. Read (L:INI_SPOILERS_ARMED) measured 2026-12-10 (1 armed / 0 not). K:SPOILERS_ARM_SET was seen to arm/disarm in the sim during the first test; confirm both ways with the new readback."
   - id: autobrake
@@ -182,7 +191,7 @@ controls:
     verified: true
     notes: "Verified in cockpit 2026-12-10. HubHop iniBuilds A380 'Seatbelt ON: 0', 'Auto: 1', 'OFF: 2'. Medium-high confidence."
   - id: no_smoking
-    label: No mobile / no smoking
+    label: No smoking
     group: Cabin
     kind: multi
     read: "(L:INI_SIGNS_NO_MOBILE)"
@@ -247,7 +256,7 @@ controls:
     verified: true
     notes: "Verified in cockpit 2026-12-10. No A380 preset; iniBuilds A350 HubHop uses L:INI_WING_ANTI_ICE1_STATE 0/1. Low-medium confidence."
   - id: eng_anti_ice
-    label: Engine anti-ice (all 4)
+    label: Engine anti-ice
     group: Anti-ice
     kind: toggle
     read: "(L:INI_ENG_ANTI_ICE1_STATE)"

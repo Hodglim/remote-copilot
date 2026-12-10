@@ -59,7 +59,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   // Engine objects are live and mutated in place (R9): every message is serialised
   // synchronously in send/broadcast, so no stale/shared references escape.
-  const controlsPartial = () => ({ defs: controls.defs(), states: controls.states() });
+  const controlsPartial = () => {
+    const columns = controls.columns();
+    return { defs: controls.defs(), states: controls.states(), ...(columns ? { columns } : {}) };
+  };
   const aircraftPartial = () => ({ title: aircraftTitle, mapId: controls.mapId() });
 
   function snapshot(): AppState {

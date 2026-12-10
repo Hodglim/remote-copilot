@@ -61,3 +61,32 @@ describe('controlView', () => {
     expect(controlView(def({ capability: 'writeOnly' }), st(), true).known).toBe(false);
   });
 });
+
+describe('controlView position requirements', () => {
+  const arm = (): ControlDef => ({
+    id: 'spoilers_arm', label: 'Ground spoilers', group: 'G', kind: 'toggle', display: 'switch', capability: 'full', verified: true,
+    positions: [
+      { value: 'DISARMED', label: 'DISARMED', settable: true },
+      { value: 'ARMED', label: 'ARMED', settable: true, requires: { control: 'spoilers', equals: ['RET'] } },
+    ],
+  });
+  const armSt: ControlState = { id: 'spoilers_arm', value: 'DISARMED', status: 'idle' };
+  const lookup = (v: string | null) => ({ value: (id: string) => (id === 'spoilers' ? v : null), label: (id: string) => (id === 'spoilers' ? 'Speedbrake' : id) });
+
+  it('a position whose requirement is not met is not clickable and says why', () => {
+    const p = controlView(arm(), armSt, true, lookup('2')).positions.find((x) => x.value === 'ARMED')!;
+    expect(p.clickable).toBe(false);
+    expect(p.blocked).toBe('Needs Speedbrake at RET');
+  });
+  it('becomes clickable when the requirement is met', () => {
+    const p = controlView(arm(), armSt, true, lookup('RET')).positions.find((x) => x.value === 'ARMED')!;
+    expect(p.clickable).toBe(true);
+    expect(p.blocked).toBeUndefined();
+  });
+  it('an unknown required control blocks it (never guesses)', () => {
+    expect(controlView(arm(), armSt, true, lookup(null)).positions.find((x) => x.value === 'ARMED')!.clickable).toBe(false);
+  });
+  it('other positions stay clickable', () => {
+    expect(controlView(arm(), armSt, true, lookup('2')).positions.find((x) => x.value === 'DISARMED')!.clickable).toBe(true);
+  });
+});

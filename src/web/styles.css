@@ -20,9 +20,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
   height: 100%;
   gap: 8px;
   padding: 8px;
-  grid-template-columns: 260px 1fr 340px;
-  /* Controls row is capped so it can never squeeze the map row; it scrolls internally. */
-  grid-template-rows: auto minmax(260px, 1fr) fit-content(45vh);
+  grid-template-columns: 210px 1fr 340px;
+  /* Controls are compact enough to show in full: no scrolling band. The map row keeps at least 240px. */
+  grid-template-rows: auto minmax(240px, 1fr) auto;
   grid-template-areas:
     "header header header"
     "telemetry map checklists"
@@ -57,11 +57,13 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .logout button { background: transparent; color: var(--dim); border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .logout button:hover { color: var(--text); border-color: var(--dim); }
 
-.telemetry { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
-.tele-row { display: grid; grid-template-columns: 3.2em 1fr 2.4em; align-items: baseline; gap: 6px; }
-.tele-label { color: var(--dim); font-size: 14px; letter-spacing: 0.1em; }
-.tele-value { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 40px; font-weight: 600; text-align: right; color: var(--text); }
-.tele-unit { color: var(--dim); font-size: 14px; }
+/* Flight data: compact PFD-style blocks — small label above, value + unit below, thin dividers. */
+.telemetry { display: flex; flex-direction: column; justify-content: space-evenly; padding: 4px 14px; }
+.tele-row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.tele-row:last-child { border-bottom: 0; }
+.tele-label { grid-column: 1 / -1; color: var(--dim); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; }
+.tele-value { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 36px; font-weight: 600; line-height: 1.1; text-align: right; color: var(--text); }
+.tele-unit { color: var(--dim); font-size: 13px; min-width: 2.2em; }
 
 @media (max-width: 899px) {
   html, body, #app { height: auto; }
@@ -75,7 +77,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
   .area.map { min-height: 320px; }
   .header { flex-wrap: wrap; gap: 8px 16px; }
   .telemetry { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
-  .tele-row { grid-template-columns: auto auto auto; }
+  .tele-row { border-bottom: 0; padding: 4px 0; }
   .tele-value { font-size: 30px; }
 }
 
@@ -96,33 +98,44 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .fix-label span { position: absolute; transform: translate(6px, -6px); white-space: nowrap; font: 600 11px var(--mono); color: var(--text); text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .fix-label.airport span { font-size: 13px; color: var(--accent); }
 
-/* Controls */
-.controls-panel { position: relative; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; align-items: stretch; justify-content: flex-start; }
-.ctl-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 12px; }
-.ctl-group-title { grid-column: 1 / -1; margin: 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
-.ctl { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: rgba(255, 255, 255, 0.02); }
-.ctl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ctl-label { font-size: 16px; font-weight: 600; }
-.chip-unverified { font-size: 11px; color: var(--warn); border: 1px solid var(--warn); border-radius: 10px; padding: 1px 7px; }
-.ctl-badge { font-size: 13px; font-weight: 600; border-radius: 4px; padding: 2px 8px; }
+/* Controls: a cockpit-panel board. One panel, groups stacked in columns, each control one compact row.
+   Colour carries meaning: a selected "off" position is a quiet fill; green only for on/armed/active. */
+.controls-board { padding: 10px 14px; }
+.ctl-cols { display: flex; gap: 0; align-items: flex-start; }
+.ctl-col { flex: 1 1 0; min-width: 260px; padding: 0 16px; }
+.ctl-col:first-child { padding-left: 0; }
+.ctl-col:last-child { padding-right: 0; }
+.ctl-col + .ctl-col { border-left: 1px solid var(--border); }
+.ctl-group + .ctl-group { margin-top: 14px; }
+.ctl-group-title { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.ctl-item { display: grid; grid-template-columns: minmax(92px, 36%) 1fr; align-items: center; column-gap: 10px; row-gap: 2px; padding: 3px 0; }
+.ctl-label { font-size: 14px; color: var(--text); opacity: 0.85; display: inline-flex; align-items: center; gap: 6px; }
+.ctl-seg { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.ctl-seg .pos { flex: 1 1 0; min-width: 36px; min-height: 36px; padding: 0 6px; font: 600 13px var(--font); letter-spacing: 0.02em; color: var(--dim); background: transparent; border: 0; cursor: pointer; }
+.ctl-seg .pos + .pos { border-left: 1px solid var(--border); }
+.ctl-seg .pos:not(:disabled):hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+.ctl-seg .pos:disabled { cursor: not-allowed; }
+.ctl-seg .pos.sel-neutral { background: #2a3443; color: var(--text); }
+.ctl-seg .pos.sel-on { background: rgba(61, 220, 132, 0.16); color: var(--ok); box-shadow: inset 0 -2px 0 var(--ok); }
+.ctl-seg .pos.target { box-shadow: inset 0 0 0 2px var(--accent); animation: ctl-pulse 0.9s ease-in-out infinite; }
+@keyframes ctl-pulse { 50% { background: rgba(90, 209, 255, 0.18); } }
+.ctl-badge, .ctl-status { grid-column: 2; }
+.ctl-badge { justify-self: start; font-size: 12px; font-weight: 600; border-radius: 4px; padding: 1px 6px; }
 .badge-pending { color: var(--accent); }
 .badge-failed { color: #fff; background: var(--bad); }
 .badge-unknown { color: var(--warn); border: 1px solid var(--warn); }
-.ctl-positions { display: flex; flex-wrap: wrap; gap: 6px; }
-.ctl-positions .pos { flex: 1 1 0; min-width: 44px; min-height: 44px; padding: 4px 8px; font: 600 15px var(--font); color: var(--text); background: var(--bg); border: 2px solid var(--border); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.ctl-positions .pos:disabled { cursor: not-allowed; opacity: 0.55; }
-.ctl-positions button.pos:not(:disabled):hover { border-color: var(--dim); }
-.ctl-positions .pos.active { background: var(--ok); border-color: var(--ok); color: #04210f; opacity: 1; }
-.ctl-positions .pos.target { border-color: var(--accent); animation: ctl-pulse 0.9s ease-in-out infinite; }
-.ctl-positions .lamp { cursor: default; flex: 0 1 auto; }
-.ctl-lever .ctl-positions { flex-wrap: nowrap; }
-@keyframes ctl-pulse { 50% { box-shadow: 0 0 0 4px rgba(90, 209, 255, 0.35); } }
-/* Readouts: display-only, deliberately not button-like (no fill, dashed outline, value text only). */
-.ctl-readout { border-style: dashed; background: transparent; justify-content: space-between; }
-.chip-readout { font-size: 11px; color: var(--dim); border: 1px solid var(--border); border-radius: 10px; padding: 1px 7px; text-transform: uppercase; letter-spacing: 0.08em; }
-.readout-value { font: 600 22px var(--mono); color: var(--ok); padding: 6px 2px; letter-spacing: 0.04em; }
+.ctl-status { display: flex; align-items: baseline; gap: 6px; padding-left: 2px; font-size: 12px; color: var(--dim); }
+.ctl-status .readout-value { font: 600 12px var(--mono); color: var(--text); }
+.ctl-readout .readout-value { font: 600 14px var(--mono); color: var(--text); padding-left: 2px; }
 .readout-value.unknown { color: var(--dim); }
-.ctl-toast { position: sticky; top: 0; z-index: 5; background: var(--bad); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+.chip-unverified { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; font-size: 10px; font-weight: 700; color: var(--warn); border: 1px solid var(--warn); border-radius: 50%; }
+.ctl-toast { position: sticky; top: 0; z-index: 5; margin-bottom: 8px; background: var(--bad); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+@media (max-width: 899px) {
+  .ctl-cols { flex-direction: column; }
+  .ctl-col, .ctl-col:first-child, .ctl-col:last-child { padding: 0; min-width: 0; width: 100%; }
+  .ctl-col + .ctl-col { border-left: 0; border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+  .ctl-seg .pos { min-height: 44px; }
+}
 
 /* Checklists */
 .checklist-panel { display: flex; flex-direction: column; gap: 6px; align-items: stretch; justify-content: flex-start; overflow-y: auto; }
