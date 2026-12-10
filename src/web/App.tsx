@@ -8,13 +8,17 @@ import { ControlsPlaceholder } from './components/ControlsPlaceholder';
 export function App({ store }: { store: Store }) {
   useStore(store);
   const { state, online } = store;
+  // Single source of truth for "is what we show real?". Reuse in map/controls/checklists.
+  const live = online && state?.sim === 'connected';
   return (
     <div class="app">
-      {state && state.sim === 'disconnected' && (
-        <div class="banner" role="alert">Simulator disconnected. Showing last known data.</div>
-      )}
+      {!online ? (
+        <div class="banner" role="alert">Connection to Remote Copilot lost — reconnecting…</div>
+      ) : state && state.sim === 'disconnected' ? (
+        <div class="banner" role="alert">Simulator disconnected.</div>
+      ) : null}
       <Header state={state} online={online} />
-      <TelemetryPanel telemetry={state?.telemetry ?? null} />
+      <TelemetryPanel telemetry={live ? (state?.telemetry ?? null) : null} />
       <MapPlaceholder />
       <ChecklistsPlaceholder />
       <ControlsPlaceholder />
