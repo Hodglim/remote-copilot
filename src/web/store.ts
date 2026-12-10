@@ -4,6 +4,7 @@ import { applyServerMsg, type ClientMsg, type ServerMsg } from '../shared/protoc
 
 export interface Store {
   state: AppState | null;
+  /** True once the current connection's snapshot has arrived (state is live); false while (re)connecting. */
   online: boolean;
   lastError: { message: string; at: number } | null;
   /** Latest values for rpns watched via mapWatch (mapping page only). */
@@ -51,8 +52,7 @@ export function createStore(
     ws = sock;
     sock.onopen = () => {
       attempt = 0;
-      store.online = true;
-      notify();
+      // Not online yet: until this connection's snapshot arrives, store.state is from before the drop.
     };
     sock.onmessage = (ev) => {
       let msg: ServerMsg;
@@ -60,6 +60,7 @@ export function createStore(
       if (msg.type === 'error') store.lastError = { message: msg.message, at: Date.now() };
       if (msg.type === 'mappingValues') store.mappingValues = { ...store.mappingValues, ...msg.values };
       store.state = applyServerMsg(store.state, msg);
+      if (msg.type === 'snapshot') store.online = true;
       notify();
     };
     sock.onclose = (ev) => {

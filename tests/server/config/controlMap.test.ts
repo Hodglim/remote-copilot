@@ -74,6 +74,13 @@ describe('loadControlMaps', () => {
     const d = dirWith({ 'dp.yaml': good.replace('value: "ON"', 'value: "OFF"') });
     expect(() => loadControlMaps(d)).toThrow(/duplicate.*OFF/i);
   });
+  it('rejects an empty or blank match string (it would claim every aircraft)', () => {
+    expect(() => loadControlMaps(dirWith({ 'e.yaml': good.replace('match: ["Foo"]', 'match: ["Foo", ""]') }))).toThrow(/e\.yaml.*match/);
+    expect(() => loadControlMaps(dirWith({ 'w.yaml': good.replace('match: ["Foo"]', 'match: ["  "]') }))).toThrow(/w\.yaml.*match/);
+  });
+  it('rejects an empty match list', () => {
+    expect(() => loadControlMaps(dirWith({ 'n.yaml': good.replace('match: ["Foo"]', 'match: []') }))).toThrow(/n\.yaml.*match/);
+  });
 });
 
 describe('findMap', () => {

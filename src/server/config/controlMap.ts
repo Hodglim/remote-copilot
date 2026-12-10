@@ -31,7 +31,8 @@ const control = z.object({
 });
 const mapSchema = z.object({
   id: z.string().min(1),
-  match: z.array(z.string()),
+  // Substring match on the aircraft title: an empty/blank entry would claim every aircraft.
+  match: z.array(z.string().refine(s => s.trim().length > 0, 'match entries must not be empty')).min(1),
   controls: z.array(control),
 });
 

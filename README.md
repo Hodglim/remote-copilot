@@ -92,7 +92,7 @@ Cloudflare, you can set up a *named tunnel* once and get a permanent address lik
 cloudflared tunnel login
 cloudflared tunnel create remote-copilot
 cloudflared tunnel route dns remote-copilot copilot.yourdomain.com
-cloudflared tunnel run --url http://localhost:8080 remote-copilot
+cloudflared tunnel run --url http://127.0.0.1:8080 remote-copilot
 ```
 
 Use the last command instead of `npm run tunnel` from then on. Keep a strong password - the address

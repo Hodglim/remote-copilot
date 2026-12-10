@@ -100,5 +100,5 @@
     - { challenge: Oxygen, response: OFF }
     - { challenge: Emergency lights, response: OFF }
     - { challenge: Apu bleed and APU, response: OFF }
-    - { challenge: Exterior lights, response: OFF, autoCheck: { control: strobe, equals: "OFF" } }
+    - { challenge: Strobe lights, response: OFF, autoCheck: { control: strobe, equals: "OFF" } }
     - { challenge: Batteries, response: OFF }

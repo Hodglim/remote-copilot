@@ -28,7 +28,8 @@ if (Test-Path $localYaml) {
     Write-Host "config\local.yaml not found - using port $port." -ForegroundColor Yellow
 }
 
-$target = "http://localhost:$port"
+# 127.0.0.1, not localhost: the server listens on IPv4 and localhost may resolve to ::1 first.
+$target = "http://127.0.0.1:$port"
 Write-Host "Starting Cloudflare quick tunnel to $target ..."
 Write-Host 'Make sure "npm start" is running in another window. Press Ctrl+C here to stop the tunnel.'
 Write-Host ''
@@ -37,7 +38,7 @@ $shown = $false
 # cloudflared logs to stderr; 2>&1 merges it so we can watch for the URL line.
 & $cloudflared.Source tunnel --no-autoupdate --url $target 2>&1 | ForEach-Object {
     $text = "$_"
-    if (-not $shown -and $text -match '(https://[a-z0-9-]+\.trycloudflare\.com)') {
+    if (-not $shown -and $text -match '(https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com)') {
         $shown = $true
         $url = $Matches[1]
         Write-Host ''

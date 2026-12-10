@@ -25,4 +25,14 @@ describe('a380 checklists', () => {
     }
     expect(n).toBeGreaterThan(5);
   });
+
+  it('a lights item auto-checked from one light switch names that light, not all exterior lights', () => {
+    for (const l of lists) for (const it of l.items) {
+      if (it.autoCheck && 'control' in it.autoCheck && it.autoCheck.control === 'strobe') {
+        expect(it.challenge, `${l.id}`).toMatch(/strobe/i);
+      }
+    }
+    const securing = lists.find(l => l.id === 'securing')!;
+    expect(securing.items.map(i => i.challenge)).not.toContain('Exterior lights');
+  });
 });

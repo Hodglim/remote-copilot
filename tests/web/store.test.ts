@@ -36,8 +36,9 @@ describe('store', () => {
     store.subscribe(fn);
     const ws = FakeWS.instances[0]!;
     ws.open();
-    expect(store.online).toBe(true);
+    expect(store.online).toBe(false); // not live until the snapshot arrives
     ws.msg({ type: 'snapshot', state: state(1) });
+    expect(store.online).toBe(true);
     expect(store.state?.clients).toBe(1);
     ws.msg({ type: 'update', partial: { clients: 3 } });
     expect(store.state?.clients).toBe(3);
@@ -66,6 +67,26 @@ describe('store', () => {
     FakeWS.instances[3]!.drop();
     vi.advanceTimersByTime(5000);
     expect(FakeWS.instances.length).toBe(5);
+  });
+
+  it('after a reconnect stays offline (stale state hidden) until the fresh snapshot arrives', () => {
+    const store = createStore('ws://x/ws', WS);
+    const a = FakeWS.instances[0]!;
+    a.open();
+    a.msg({ type: 'snapshot', state: state(1) });
+    expect(store.online).toBe(true);
+    a.drop();
+    expect(store.online).toBe(false);
+    vi.advanceTimersByTime(1000);
+    const b = FakeWS.instances[1]!;
+    const seen: boolean[] = [];
+    store.subscribe(() => seen.push(store.online));
+    b.open();
+    expect(store.online).toBe(false);
+    expect(seen.every((o) => !o)).toBe(true);
+    b.msg({ type: 'snapshot', state: state(4) });
+    expect(store.online).toBe(true);
+    expect(store.state?.clients).toBe(4);
   });
 
   it('4401 close redirects to login', () => {

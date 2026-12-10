@@ -101,6 +101,7 @@ export function MapView({ route, telemetry, send }: Props) {
     if (!telemetry) {
       aircraftRef.current?.remove();
       aircraftRef.current = null;
+      trailRef.current = []; // telemetry gap: don't join the old trail to wherever the aircraft reappears
       trailLine.setLatLngs([]);
       return;
     }
