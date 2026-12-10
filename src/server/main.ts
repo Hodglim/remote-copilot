@@ -3,6 +3,8 @@ import { loadAppConfig } from './config/appConfig';
 import { loadControlMaps } from './config/controlMap';
 import { loadChecklists, type ChecklistDef } from './config/checklists';
 import { MockSim } from './sim/mockSim';
+import { SimConnectSim } from './sim/simconnectSim';
+import type { SimSource } from './sim/simSource';
 import { fetchRoute } from './simbrief/simbrief';
 import { buildServer } from './server';
 
@@ -10,10 +12,6 @@ const CHECKLISTS_PATH = 'config/checklists/a380.yaml';
 
 async function main(): Promise<void> {
   const mock = process.argv.includes('--mock');
-  if (!mock) {
-    console.error('Real sim source not implemented yet (Task 13)');
-    process.exit(1);
-  }
 
   const config = loadAppConfig();
   const maps = loadControlMaps();
@@ -21,11 +19,14 @@ async function main(): Promise<void> {
   if (existsSync(CHECKLISTS_PATH)) checklists = loadChecklists(CHECKLISTS_PATH);
   else console.warn(`${CHECKLISTS_PATH} not found; starting with no checklists.`);
 
-  const sim = new MockSim(process.env.MOCK_DROP ? { dropWritesMatching: new RegExp(process.env.MOCK_DROP) } : {});
+  const mockSim = mock
+    ? new MockSim(process.env.MOCK_DROP ? { dropWritesMatching: new RegExp(process.env.MOCK_DROP) } : {})
+    : null;
+  const sim: SimSource = mockSim ?? new SimConnectSim();
   const app = await buildServer({
     config, sim, maps, checklists,
     fetchRoute: (u) => fetchRoute(u),
-    onRouteChange: (r) => sim.setRoute(r),
+    onRouteChange: (r) => mockSim?.setRoute(r),
   });
 
   await app.listen({ host: '127.0.0.1', port: config.port });

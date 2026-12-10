@@ -86,11 +86,13 @@ export class MockSim extends EventEmitter<SimEvents> implements SimSource {
   }
 
   watch(owner: string, rpns: string[]): void {
-    const before = this.watchedUnion();
-    this.watches.set(owner, new Set(rpns));
-    const after = this.watchedUnion();
+    // Ruling R8: emit the current value for every rpn newly added to THIS owner's set,
+    // even if another owner already had it in the union.
+    const before = this.watches.get(owner) ?? new Set<string>();
+    const next = new Set(rpns);
+    this.watches.set(owner, next);
     if (!this.connected) return;
-    for (const rpn of after) if (!before.has(rpn)) this.emitCurrent(rpn);
+    for (const rpn of next) if (!before.has(rpn)) this.emitCurrent(rpn);
   }
 
   execute(rpn: string): Promise<void> {

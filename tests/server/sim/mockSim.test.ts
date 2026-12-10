@@ -147,4 +147,18 @@ describe('MockSim', () => {
     await sim.stop();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('R8: watch emits current value for rpns newly added to that owner even if already in the union', async () => {
+    const sim = new MockSim(); sim.start();
+    sim.watch('A', ['(L:MOCK_R8)']);
+    await sim.execute('7 (>L:MOCK_R8)');
+    const values: [string, number][] = [];
+    sim.on('value', (r, v) => values.push([r, v]));
+    sim.watch('B', ['(L:MOCK_R8)']);
+    expect(values).toEqual([['(L:MOCK_R8)', 7]]);
+    values.length = 0;
+    sim.watch('B', ['(L:MOCK_R8)']);
+    expect(values).toEqual([]);
+    await sim.stop();
+  });
 });
