@@ -201,9 +201,10 @@ export class MobiFlightClient extends EventEmitter<{
     if (!this.areas || this.pendingSyncs === 0) return;
     this.syncFailures++;
     this.emit('stale');
-    // Abandon the outstanding Pongs: a late one releases values at most one batch early, and those values
-    // were still read from the sim for the same rpn list (setWatched always re-syncs the full list).
-    this.pendingSyncs = 0;
+    // Keep counting the outstanding Pongs. Pongs carry no ID, so if we reset here a merely LATE Pong would
+    // fence the resync early and release the resync's Clear zeros as real readings. Kept, a late Pong only
+    // settles its own sync; a truly lost one leaves the count high → more timeouts → 'lost' → re-handshake
+    // (which resets the count). Cost: ~maxSyncRetries × timeout of "unknown", never a false value.
     if (this.syncFailures > this.maxSyncRetries) {
       console.warn(`MobiFlight: no Pong after ${this.syncFailures} syncs; treating the module as not ready`);
       this.areas = null;

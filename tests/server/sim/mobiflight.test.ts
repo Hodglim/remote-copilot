@@ -145,7 +145,26 @@ describe('MobiFlightClient', () => {
   describe('sync timeout (lost Pong)', () => {
     afterEach(() => { vi.useRealTimers(); });
 
-    it('re-sends the sync batch when Pong does not arrive, and values flow after the resync Pong', async () => {
+    it('a LATE Pong after the timeout does not release the resync Clear zeros as real values', async () => {
+      const t = new FakeTransport();
+      const mf = new MobiFlightClient(t, 'RemoteCopilot', { syncTimeoutMs: 3000 });
+      await ready(t, mf);
+      t.respond(RESP, 'MF.Pong'); // initial (empty) sync done
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      mf.setWatched(['(L:A)']);
+      t.float(LVARS, 0, 7); // Add of sync #1 writes the real value
+      const values: [string, number][] = [];
+      mf.on('value', (r, v) => values.push([r, v]));
+      vi.advanceTimersByTime(3000); // sync #1's Pong is late → resync (#2) sent
+      t.respond(RESP, 'MF.Pong'); // sync #1's Pong finally arrives
+      t.float(LVARS, 0, 0); // sync #2's Clear zeroes the slot
+      expect(values).toEqual([]); // must NOT report 0 as a real reading
+      t.float(LVARS, 0, 7); // sync #2's Add restores the real value
+      t.respond(RESP, 'MF.Pong'); // sync #2 fenced
+      expect(values).toEqual([['(L:A)', 7]]);
+    });
+
+    it('re-sends the sync batch when Pong does not arrive; a truly lost Pong keeps values withheld (never released early)', async () => {
       const t = new FakeTransport();
       const mf = new MobiFlightClient(t, 'RemoteCopilot', { syncTimeoutMs: 3000 });
       await ready(t, mf);
@@ -165,13 +184,10 @@ describe('MobiFlightClient', () => {
       expect(t.written(CMD)).toEqual(['MF.SimVars.Clear', 'MF.SimVars.Add.(L:A)', 'MF.Ping']);
       t.float(LVARS, 0, 5);
       expect(values).toEqual([]); // still withheld until the resync is fenced
-      t.respond(RESP, 'MF.Pong');
-      expect(values).toEqual([['(L:A)', 5]]);
+      t.respond(RESP, 'MF.Pong'); // only one Pong for two outstanding syncs: can't tell which it fences
       t.float(LVARS, 0, 6);
-      expect(values).toEqual([['(L:A)', 5], ['(L:A)', 6]]);
-      vi.advanceTimersByTime(10_000); // answered: no further resync
-      expect(t.written(CMD)).toEqual(['MF.SimVars.Clear', 'MF.SimVars.Add.(L:A)', 'MF.Ping']);
-      expect(mf.isReady).toBe(true);
+      expect(values).toEqual([]); // stays unknown rather than risk a false reading
+      // Recovery for a truly lost Pong is 'lost' → re-handshake (see the next test).
     });
 
     it('after repeated failures becomes not ready (lost) and recovers via a fresh handshake', async () => {

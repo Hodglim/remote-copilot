@@ -23,7 +23,7 @@ describe('SimConnectSim MobiFlight sync loss', () => {
     vi.useRealTimers();
   });
 
-  it("emits 'unknown' for known values when a sync Pong is lost, then values again after the resync", async () => {
+  it("emits 'unknown' for known values when a sync Pong is late, then values again once both Pongs arrive", async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     sim = new SimConnectSim();
     const s = sim as unknown as Internals;
@@ -48,6 +48,8 @@ describe('SimConnectSim MobiFlight sync loss', () => {
     // Re-watching by a new owner must not replay the now-unknown value.
     values.length = 0;
     sim.watch('mapping:1', ['(L:A)']);
+    expect(values).toEqual([]);
+    t.respond(RESP, 'MF.Pong'); // the late original Pong: settles only its own sync
     expect(values).toEqual([]);
     t.respond(RESP, 'MF.Pong'); // resync answered
     expect(values).toEqual([['(L:A)', 1]]);
