@@ -2,7 +2,7 @@ import { useStore, type Store } from './store';
 import { Header } from './components/Header';
 import { TelemetryPanel } from './components/TelemetryPanel';
 import { MapView } from './components/MapView';
-import { ChecklistsPlaceholder } from './components/ChecklistsPlaceholder';
+import { ChecklistPanel } from './components/ChecklistPanel';
 import { ControlsPanel } from './components/ControlsPanel';
 
 export function App({ store }: { store: Store }) {
@@ -20,7 +20,7 @@ export function App({ store }: { store: Store }) {
       <Header state={state} online={online} />
       <TelemetryPanel telemetry={live ? (state?.telemetry ?? null) : null} />
       <MapView route={state?.route ?? null} telemetry={live ? (state?.telemetry ?? null) : null} send={store.send} />
-      <ChecklistsPlaceholder />
+      <ChecklistPanel checklists={state?.checklists ?? null} online={online} live={!!live} send={store.send} />
       <ControlsPanel state={state} live={!!live} send={store.send} lastError={store.lastError} />
     </div>
   );

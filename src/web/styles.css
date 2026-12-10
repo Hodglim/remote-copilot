@@ -115,3 +115,23 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .ctl-lever .ctl-positions { flex-wrap: nowrap; }
 @keyframes ctl-pulse { 50% { box-shadow: 0 0 0 4px rgba(90, 209, 255, 0.35); } }
 .ctl-toast { position: sticky; top: 0; z-index: 5; background: var(--bad); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+
+/* Checklists */
+.checklist-panel { display: flex; flex-direction: column; gap: 6px; align-items: stretch; justify-content: flex-start; overflow-y: auto; }
+.cl-top { display: flex; justify-content: space-between; align-items: center; }
+.cl-top .ctl-group-title { margin: 0; }
+.cl-reset { background: transparent; color: var(--dim); border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.cl-reset:hover:not(:disabled) { color: var(--text); border-color: var(--dim); }
+.cl-title { width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 6px 10px; font: 600 15px var(--font); color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; text-align: left; }
+.cl-list.active .cl-title { border-color: var(--accent); color: var(--accent); }
+.cl-title:disabled, .cl-reset:disabled { opacity: 0.55; cursor: not-allowed; }
+.cl-done { color: var(--ok); font-weight: 700; }
+.cl-items { list-style: none; margin: 4px 0 8px; padding: 0; }
+.cl-item label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 14px; }
+.cl-item input { width: 22px; height: 22px; flex: none; }
+.cl-leader { flex: 1; align-self: flex-end; margin-bottom: 8px; border-bottom: 1px dotted var(--dim); min-width: 12px; }
+.cl-response { font-weight: 600; font-family: var(--mono); font-size: 13px; text-align: right; }
+.cl-item.ticked .cl-challenge, .cl-item.ticked .cl-response { color: var(--dim); text-decoration: line-through; }
+.cl-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--border); }
+.cl-dot.auto-match { background: var(--ok); }
+.cl-dot.auto-mismatch { background: var(--warn); }
