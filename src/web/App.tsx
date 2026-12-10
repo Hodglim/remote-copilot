@@ -3,7 +3,7 @@ import { Header } from './components/Header';
 import { TelemetryPanel } from './components/TelemetryPanel';
 import { MapView } from './components/MapView';
 import { ChecklistsPlaceholder } from './components/ChecklistsPlaceholder';
-import { ControlsPlaceholder } from './components/ControlsPlaceholder';
+import { ControlsPanel } from './components/ControlsPanel';
 
 export function App({ store }: { store: Store }) {
   useStore(store);
@@ -21,7 +21,7 @@ export function App({ store }: { store: Store }) {
       <TelemetryPanel telemetry={live ? (state?.telemetry ?? null) : null} />
       <MapView route={state?.route ?? null} telemetry={live ? (state?.telemetry ?? null) : null} send={store.send} />
       <ChecklistsPlaceholder />
-      <ControlsPlaceholder />
+      <ControlsPanel state={state} live={!!live} send={store.send} lastError={store.lastError} />
     </div>
   );
 }

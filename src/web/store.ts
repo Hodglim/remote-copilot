@@ -5,6 +5,7 @@ import { applyServerMsg, type ClientMsg, type ServerMsg } from '../shared/protoc
 export interface Store {
   state: AppState | null;
   online: boolean;
+  lastError: { message: string; at: number } | null;
   send(msg: ClientMsg): void;
   subscribe(fn: () => void): () => void;
 }
@@ -32,6 +33,7 @@ export function createStore(
   const store: Store = {
     state: null,
     online: false,
+    lastError: null,
     send(msg) {
       if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
     },
@@ -52,6 +54,7 @@ export function createStore(
     sock.onmessage = (ev) => {
       let msg: ServerMsg;
       try { msg = JSON.parse(String(ev.data)) as ServerMsg; } catch { return; }
+      if (msg.type === 'error') store.lastError = { message: msg.message, at: Date.now() };
       store.state = applyServerMsg(store.state, msg);
       notify();
     };

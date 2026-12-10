@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   if (existsSync(CHECKLISTS_PATH)) checklists = loadChecklists(CHECKLISTS_PATH);
   else console.warn(`${CHECKLISTS_PATH} not found; starting with no checklists.`);
 
-  const sim = new MockSim();
+  const sim = new MockSim(process.env.MOCK_DROP ? { dropWritesMatching: new RegExp(process.env.MOCK_DROP) } : {});
   const app = await buildServer({
     config, sim, maps, checklists,
     fetchRoute: (u) => fetchRoute(u),

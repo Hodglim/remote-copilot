@@ -11,7 +11,7 @@ const state: AppState = {
   controls: { defs: [], states: {} }, checklists: { activeId: null, lists: [] },
   route: { route: null, error: null, loading: false }, clients: 2,
 };
-const mk = (online: boolean): Store => ({ state, online, send() {}, subscribe: () => () => {} });
+const mk = (online: boolean): Store => ({ state, online, lastError: null, send() {}, subscribe: () => () => {} });
 const html = (online: boolean) => {
   const el = document.createElement('div');
   render(<App store={mk(online)} />, el);

@@ -77,4 +77,13 @@ describe('store', () => {
     vi.advanceTimersByTime(10000);
     expect(FakeWS.instances.length).toBe(1);
   });
+
+  it('exposes the latest server error', () => {
+    const store = createStore('ws://x/ws', WS);
+    const ws = FakeWS.instances[0]!;
+    ws.open();
+    expect(store.lastError).toBeNull();
+    ws.msg({ type: 'error', message: 'nope' });
+    expect(store.lastError?.message).toBe('nope');
+  });
 });
