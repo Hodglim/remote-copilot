@@ -122,8 +122,8 @@ describe('server', () => {
     cookie = first.split(';')[0]!;
   }
 
-  async function connect(withCookie = true): Promise<Client> {
-    const ws = new WebSocket(`ws://${base}/ws`, withCookie ? { headers: { cookie } } : {});
+  async function connect(withCookie = true, extraHeaders: Record<string, string> = {}): Promise<Client> {
+    const ws = new WebSocket(`ws://${base}/ws`, { headers: { ...(withCookie ? { cookie } : {}), ...extraHeaders } });
     const c = new Client(ws);
     clients.push(c);
     await new Promise<void>((resolve, reject) => { ws.once('open', () => resolve()); ws.once('error', reject); });
@@ -144,6 +144,31 @@ describe('server', () => {
     const c = await connect(false);
     expect(await c.waitClose()).toBe(4401);
     expect(c.msgs).toEqual([]);
+  });
+
+  it('ws with a foreign Origin is closed with 4403 even with a session', async () => {
+    await start();
+    const c = await connect(true, { origin: 'http://localhost:9999' });
+    expect(await c.waitClose()).toBe(4403);
+    expect(c.msgs).toEqual([]);
+  });
+
+  it('ws with an Origin matching Host is accepted', async () => {
+    await start();
+    const c = await connect(true, { origin: `http://${base}` });
+    expect((await c.waitFor((x) => x.type === 'snapshot')).type).toBe('snapshot');
+  });
+
+  it('ws with a malformed Origin is closed with 4403', async () => {
+    await start();
+    const c = await connect(true, { origin: 'null' });
+    expect(await c.waitClose()).toBe(4403);
+  });
+
+  it('ws without an Origin header (non-browser client) is accepted', async () => {
+    await start();
+    const c = await connect(true);
+    expect((await c.waitFor((x) => x.type === 'snapshot')).type).toBe('snapshot');
   });
 
   it('new client receives snapshot', async () => {

@@ -194,6 +194,22 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     return { ok: true };
   }
 
+  /**
+   * Cross-site WebSocket hijacking guard: browsers always send Origin on a WS handshake, and the
+   * session cookie alone does not prove the page is ours (same-site pages on another localhost port,
+   * weak SameSite). If Origin is present its host must equal the Host header. Absent Origin (non-browser
+   * clients) is allowed — they still need the session cookie. The Vite dev proxy keeps Host (no
+   * changeOrigin) and cloudflared forwards the original Host, so both match.
+   */
+  function originAllowed(origin: string | undefined, host: string | undefined): boolean {
+    if (origin === undefined) return true;
+    try {
+      return !!host && new URL(origin).host === host.toLowerCase();
+    } catch {
+      return false;
+    }
+  }
+
   // ---- client messages ----
   function handle(ws: WebSocket, msg: ClientMsg): void {
     let r: { ok: true } | { ok: false; error: string } = { ok: true };
@@ -212,6 +228,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   // ---- plugins & routes ----
   await app.register(fastifyWebsocket);
   app.get('/ws', { websocket: true }, (ws, req) => {
+    if (!originAllowed(req.headers.origin, req.headers.host)) {
+      ws.close(4403, 'Forbidden origin');
+      return;
+    }
     // '/ws' passes the HTTP session gate deliberately (R12): check here, close before sending anything.
     if (!auth.isAuthed(req)) {
       ws.close(4401, 'Unauthorized');
