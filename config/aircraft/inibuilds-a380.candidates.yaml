@@ -1,0 +1,45 @@
+# Candidate RPN reads/writes per control, tried from the hidden #/mapping page (Task 15 fills these in).
+gear:
+  reads: []
+  writes: []
+  notes: ""
+gear_actual:
+  reads: []
+  writes: []
+  notes: ""
+flaps:
+  reads: []
+  writes: []
+  notes: ""
+spoilers:
+  reads: []
+  writes: []
+  notes: ""
+autobrake:
+  reads: []
+  writes: []
+  notes: ""
+beacon:
+  reads: []
+  writes: []
+  notes: ""
+strobe:
+  reads: []
+  writes: []
+  notes: ""
+landing_lights:
+  reads: []
+  writes: []
+  notes: ""
+nose_light:
+  reads: []
+  writes: []
+  notes: ""
+turnoff_lights:
+  reads: []
+  writes: []
+  notes: ""
+seatbelts_mock:
+  reads: []
+  writes: []
+  notes: ""

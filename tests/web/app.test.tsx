@@ -11,7 +11,7 @@ const state: AppState = {
   controls: { defs: [], states: {} }, checklists: { activeId: null, lists: [] },
   route: { route: null, error: null, loading: false }, clients: 2,
 };
-const mk = (online: boolean): Store => ({ state, online, lastError: null, send() {}, subscribe: () => () => {} });
+const mk = (online: boolean): Store => ({ state, online, lastError: null, mappingValues: {}, send() {}, subscribe: () => () => {} });
 const html = (online: boolean) => {
   const el = document.createElement('div');
   render(<App store={mk(online)} />, el);
@@ -32,5 +32,15 @@ describe('App when link is lost', () => {
     expect(el.textContent).toContain('LINK LOST');
     expect(el.textContent).toContain('reconnecting');
     expect(el.querySelectorAll('.tele-value')[0]?.textContent).toBe('—');
+  });
+});
+
+describe('mapping route', () => {
+  it('renders the mapping page with warning and disabled Fire when not live', () => {
+    location.hash = '#/mapping';
+    const el = html(false);
+    location.hash = '';
+    expect(el.textContent).toContain('Writes go straight to the sim.');
+    expect((el.querySelector('button.fire') as HTMLButtonElement).disabled).toBe(true);
   });
 });

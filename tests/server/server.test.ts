@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -7,7 +7,8 @@ import WebSocket from 'ws';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../src/server/server';
 import { MockSim } from '../../src/server/sim/mockSim';
-import { loadControlMaps } from '../../src/server/config/controlMap';
+import { createMappingApi, type MappingApi } from '../../src/server/mapping/mappingApi';
+import { loadControlMaps, type ControlMap } from '../../src/server/config/controlMap';
 import type { ChecklistDef } from '../../src/server/config/checklists';
 import { SimbriefError } from '../../src/server/simbrief/simbrief';
 import type { ServerMsg } from '../../src/shared/protocol';
@@ -94,14 +95,15 @@ describe('server', () => {
   const clients: Client[] = [];
   let webRoot: string | undefined;
 
-  async function start(opts: { webRoot?: string } = {}): Promise<void> {
+  async function start(opts: { webRoot?: string; mapping?: MappingApi; maps?: ControlMap[] } = {}): Promise<void> {
     sim = new MockSim({ tickMs: 50, writeDelayMs: 100 });
     routeCalls = 0;
     routeImpl = async () => ROUTE1;
     app = await buildServer({
       config: { password: PASSWORD, sessionSecret: 'secret-0123456789abcdef', simbriefUsername: 'someone', port: 0 },
       sim,
-      maps: loadControlMaps('config/aircraft'),
+      maps: opts.maps ?? loadControlMaps('config/aircraft'),
+      mapping: opts.mapping,
       checklists: CHECKLISTS,
       fetchRoute: async () => { routeCalls++; return routeImpl(); },
       webRoot: opts.webRoot ?? join(tmpdir(), 'rc-does-not-exist-' + process.pid),
@@ -275,6 +277,58 @@ describe('server', () => {
     await a.waitFor((x) => x.type === 'snapshot');
     a.send({ type: 'mapExec', rpn: '1 (>L:X)' });
     expect(await a.waitFor((x) => x.type === 'error')).toEqual({ type: 'error', message: 'Mapping not available' });
+  });
+
+  it('mapWatch values go only to requesting client', async () => {
+    await start({ mapping: createMappingApi('config/aircraft') });
+    const a = await connect();
+    const b = await connect();
+    await a.waitFor((x) => x.type === 'snapshot');
+    await b.waitFor((x) => x.type === 'snapshot');
+    a.send({ type: 'mapWatch', rpns: ['(L:MOCK_FLAPS)'] });
+    const m = await a.waitFor((x) => x.type === 'mappingValues');
+    expect(m).toEqual({ type: 'mappingValues', values: { '(L:MOCK_FLAPS)': 0 } });
+    a.send({ type: 'mapExec', rpn: '3 (>L:MOCK_FLAPS)' });
+    await a.waitFor((x) => x.type === 'mappingValues' && x.values['(L:MOCK_FLAPS)'] === 3);
+    expect(b.msgs.some((x) => x.type === 'mappingValues')).toBe(false);
+  });
+
+  it('mapExec rejects non-ASCII and over-long rpns', async () => {
+    await start({ mapping: createMappingApi('config/aircraft') });
+    const a = await connect();
+    await a.waitFor((x) => x.type === 'snapshot');
+    a.send({ type: 'mapExec', rpn: '1 (>L:Ünï)' });
+    expect((await a.waitFor((x) => x.type === 'error')).type).toBe('error');
+    a.send({ type: 'mapExec', rpn: 'x'.repeat(1001) });
+    expect((await a.waitFor((x) => x.type === 'error')).type).toBe('error');
+  });
+
+  it('mapping API requires auth and save refreshes the running controls', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rc-mapsrv-'));
+    try {
+      cpSync('config/aircraft', dir, { recursive: true });
+      const mapping = createMappingApi(dir);
+      await start({ mapping, maps: mapping.maps() });
+      expect((await app.inject({ method: 'GET', url: '/api/mapping/candidates' })).statusCode).toBe(401);
+      const cands = await app.inject({ method: 'GET', url: '/api/mapping/candidates', headers: { cookie } });
+      expect(Object.keys(cands.json())).toContain('gear');
+      const a = await connect();
+      await a.waitFor((x) => x.type === 'snapshot');
+      const res = await app.inject({
+        method: 'POST', url: '/api/mapping/save', headers: { cookie },
+        payload: { mapFile: 'mock-a380.yaml', control: { id: 'beacon', read: '(L:MOCK_BEACON)', verified: true, notes: 'ok',
+          positions: [{ value: 'OFF', label: 'OFF', raw: 0, set: '0 (>L:MOCK_BEACON)' }, { value: 'ON', label: 'ON', raw: 1, set: '1 (>L:MOCK_BEACON)' }] } },
+      });
+      expect(res.statusCode).toBe(200);
+      await a.waitFor(upd((p) => !!p.controls?.defs.find((d) => d.id === 'beacon' && d.verified)));
+      const bad = await app.inject({
+        method: 'POST', url: '/api/mapping/save', headers: { cookie },
+        payload: { mapFile: '../x.yaml', control: { id: 'beacon', verified: true, positions: [] } },
+      });
+      expect(bad.statusCode).toBe(400);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('serves webRoot with SPA fallback behind auth', async () => {

@@ -6,6 +6,8 @@ export interface Store {
   state: AppState | null;
   online: boolean;
   lastError: { message: string; at: number } | null;
+  /** Latest values for rpns watched via mapWatch (mapping page only). */
+  mappingValues: Record<string, number | null>;
   send(msg: ClientMsg): void;
   subscribe(fn: () => void): () => void;
 }
@@ -34,6 +36,7 @@ export function createStore(
     state: null,
     online: false,
     lastError: null,
+    mappingValues: {},
     send(msg) {
       if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
     },
@@ -55,6 +58,7 @@ export function createStore(
       let msg: ServerMsg;
       try { msg = JSON.parse(String(ev.data)) as ServerMsg; } catch { return; }
       if (msg.type === 'error') store.lastError = { message: msg.message, at: Date.now() };
+      if (msg.type === 'mappingValues') store.mappingValues = { ...store.mappingValues, ...msg.values };
       store.state = applyServerMsg(store.state, msg);
       notify();
     };
@@ -62,6 +66,7 @@ export function createStore(
       if (ws !== sock) return;
       ws = null;
       store.online = false;
+      store.mappingValues = {};
       notify();
       if (ev.code === 4401) {
         stopped = true;

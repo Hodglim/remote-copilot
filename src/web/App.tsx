@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'preact/hooks';
+import { MappingPage } from './components/MappingPage';
 import { useStore, type Store } from './store';
 import { Header } from './components/Header';
 import { TelemetryPanel } from './components/TelemetryPanel';
@@ -5,11 +7,23 @@ import { MapView } from './components/MapView';
 import { ChecklistPanel } from './components/ChecklistPanel';
 import { ControlsPanel } from './components/ControlsPanel';
 
+function useHash(): string {
+  const [hash, setHash] = useState(() => location.hash);
+  useEffect(() => {
+    const fn = () => setHash(location.hash);
+    window.addEventListener('hashchange', fn);
+    return () => window.removeEventListener('hashchange', fn);
+  }, []);
+  return hash;
+}
+
 export function App({ store }: { store: Store }) {
   useStore(store);
+  const hash = useHash();
   const { state, online } = store;
   // Single source of truth for "is what we show real?". Reuse in map/controls/checklists.
   const live = online && state?.sim === 'connected';
+  if (hash === '#/mapping') return <MappingPage store={store} live={!!live} />;
   return (
     <div class="app">
       {!online ? (

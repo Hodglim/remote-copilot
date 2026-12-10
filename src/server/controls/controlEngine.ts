@@ -34,11 +34,17 @@ export class ControlEngine extends EventEmitter<{ changed: [] }> {
   private readonly raw = new Map<string, number>();
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  constructor(private readonly sim: SimSource, private readonly maps: ControlMap[]) {
+  constructor(private readonly sim: SimSource, private maps: ControlMap[]) {
     super();
     sim.on('status', s => this.onStatus(s === 'connected'));
     sim.on('aircraft', t => this.onAircraft(t));
     sim.on('value', (rpn, v) => this.onValue(rpn, v));
+  }
+
+  /** Swaps in reloaded maps (e.g. after a mapping save) and re-derives defs/states for the current aircraft. */
+  setMaps(maps: ControlMap[]): void {
+    this.maps = maps;
+    if (this.title !== null) this.onAircraft(this.title);
   }
 
   mapId(): string | null { return this.map?.id ?? null; }

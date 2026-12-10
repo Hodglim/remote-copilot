@@ -135,3 +135,21 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .cl-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--border); }
 .cl-dot.auto-match { background: var(--ok); }
 .cl-dot.auto-mismatch { background: var(--warn); }
+
+/* Mapping test page (#/mapping) */
+.mapping { max-width: 900px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; height: 100%; overflow-y: auto; }
+.mapping h1 { margin: 0; font-size: 20px; color: var(--accent); }
+.mapping h2 { margin: 0 0 8px; font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.map-warning { margin: 0; padding: 10px 14px; background: var(--bad); color: #fff; font-weight: 700; font-size: 18px; border-radius: 6px; }
+.map-meta, .mapping .dim { color: var(--dim); font-size: 13px; margin: 0; }
+.mapping a { color: var(--accent); }
+.mapping input, .mapping select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font: 14px var(--mono); }
+.mapping button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+.mapping button:disabled { opacity: 0.5; cursor: not-allowed; }
+.mapping button.fire { border-color: var(--warn); color: var(--warn); }
+.map-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.map-row code { font-family: var(--mono); word-break: break-all; }
+.map-val { font-family: var(--mono); color: var(--ok); min-width: 4em; }
+.map-rpn { width: min(100%, 460px); }
+.map-ok { color: var(--ok); }
+.map-bad { color: var(--bad); }

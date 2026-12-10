@@ -9,9 +9,10 @@ import type { ChecklistDef } from './config/checklists';
 import type { SimSource } from './sim/simSource';
 import { ControlEngine } from './controls/controlEngine';
 import { ChecklistEngine } from './checklists/checklistEngine';
+import type { MappingApi, SaveRequest } from './mapping/mappingApi';
 import { createAuth } from './auth/auth';
 import { parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
-import type { AppState, Route, RouteState, SimStatus, Telemetry } from '../shared/types';
+import type { AppState, Result, Route, RouteState, SimStatus, Telemetry } from '../shared/types';
 
 export interface ServerDeps {
   config: AppConfig;
@@ -20,8 +21,8 @@ export interface ServerDeps {
   checklists: ChecklistDef[];
   fetchRoute: (u: string | null) => Promise<Route>;
   webRoot?: string;
-  /** Task 14: MappingApi. Unused until then; mapWatch/mapExec reply "Mapping not available". */
-  mapping?: unknown;
+  /** Hidden mapping page backend. When absent, mapWatch/mapExec reply "Mapping not available". */
+  mapping?: MappingApi;
   /** Called whenever a route is successfully (re)fetched — main.ts feeds it to MockSim. */
   onRouteChange?: (route: Route | null) => void;
 }
@@ -44,6 +45,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   let routeState: RouteState = { route: null, error: null, loading: false };
   let routeSeq = 0;
   const sockets = new Set<WebSocket>();
+  // Mapping page: per-socket owner id and watched rpns.
+  const mapClients = new Map<WebSocket, { owner: string; rpns: Set<string> }>();
+  let nextClientId = 1;
 
   const controls = new ControlEngine(sim, deps.maps);
   const checklists = new ChecklistEngine(deps.checklists, {
@@ -145,6 +149,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   sim.on('status', onStatus);
   sim.on('aircraft', onAircraft);
   sim.on('telemetry', onTelemetry);
+  const onMapValue = (rpn: string, value: number) => {
+    for (const [ws, c] of mapClients) if (c.rpns.has(rpn)) send(ws, { type: 'mappingValues', values: { [rpn]: value } });
+  };
+  sim.on('value', onMapValue);
   controls.on('changed', onControlsChanged);
   checklists.on('changed', refreshChecklists);
 
@@ -165,6 +173,27 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     broadcast({ route: routeState });
   }
 
+  // ---- mapping page ----
+  const validRpn = (s: string) => s.length > 0 && s.length <= 1000 && /^[ -~\t\r\n]*$/.test(s);
+  function mapWatch(ws: WebSocket, rpns: string[]): Result {
+    if (!deps.mapping) return { ok: false, error: 'Mapping not available' };
+    if (rpns.length > 100 || !rpns.every(validRpn)) return { ok: false, error: 'Invalid RPN (non-empty ASCII, max 1000 chars)' };
+    let c = mapClients.get(ws);
+    if (!c) {
+      c = { owner: `mapping:${nextClientId++}`, rpns: new Set() };
+      mapClients.set(ws, c);
+    }
+    c.rpns = new Set(rpns);
+    sim.watch(c.owner, [...c.rpns]);
+    return { ok: true };
+  }
+  function mapExec(ws: WebSocket, rpn: string): Result {
+    if (!deps.mapping) return { ok: false, error: 'Mapping not available' };
+    if (!validRpn(rpn)) return { ok: false, error: 'Invalid RPN (non-empty ASCII, max 1000 chars)' };
+    sim.execute(rpn).catch((e: unknown) => send(ws, { type: 'error', message: e instanceof Error ? e.message : String(e) }));
+    return { ok: true };
+  }
+
   // ---- client messages ----
   function handle(ws: WebSocket, msg: ClientMsg): void {
     let r: { ok: true } | { ok: false; error: string } = { ok: true };
@@ -174,10 +203,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       case 'activateChecklist': r = checklists.activate(msg.listId); break;
       case 'resetChecklists': checklists.reset(); break;
       case 'reloadRoute': void loadRoute(); break;
-      case 'mapWatch':
-      case 'mapExec':
-        r = { ok: false, error: 'Mapping not available' };
-        break;
+      case 'mapWatch': r = mapWatch(ws, msg.rpns); break;
+      case 'mapExec': r = mapExec(ws, msg.rpn); break;
     }
     if (!r.ok) send(ws, { type: 'error', message: r.error });
   }
@@ -201,12 +228,32 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       handle(ws, msg);
     });
     ws.on('close', () => {
+      const mc = mapClients.get(ws);
+      if (mc) {
+        mapClients.delete(ws);
+        sim.watch(mc.owner, []);
+      }
       if (!sockets.delete(ws)) return;
       broadcast({ clients: sockets.size });
     });
     send(ws, { type: 'snapshot', state: snapshot() });
     broadcast({ clients: sockets.size }, ws);
   });
+
+  if (deps.mapping) {
+    const mapping = deps.mapping;
+    app.get('/api/mapping/candidates', async () => mapping.candidates());
+    app.post('/api/mapping/save', async (req, reply) => {
+      const r = mapping.save(req.body as SaveRequest);
+      if (!r.ok) return reply.code(400).send(r);
+      try {
+        controls.setMaps(mapping.maps()); // engine emits 'changed' -> controls broadcast
+      } catch (e) {
+        return reply.code(500).send({ ok: false, error: e instanceof Error ? e.message : String(e) });
+      }
+      return r;
+    });
+  }
 
   const webRoot = resolve(deps.webRoot ?? 'dist/web');
   if (existsSync(webRoot)) {
@@ -228,11 +275,13 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     sim.off('status', onStatus);
     sim.off('aircraft', onAircraft);
     sim.off('telemetry', onTelemetry);
+    sim.off('value', onMapValue);
     controls.off('changed', onControlsChanged);
     checklists.off('changed', refreshChecklists);
     routeSeq++; // discard any in-flight route fetch result
     for (const ws of sockets) ws.terminate();
     sockets.clear();
+    mapClients.clear();
   });
 
   void loadRoute();

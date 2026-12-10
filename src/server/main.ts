@@ -6,6 +6,7 @@ import { MockSim } from './sim/mockSim';
 import { SimConnectSim } from './sim/simconnectSim';
 import type { SimSource } from './sim/simSource';
 import { fetchRoute } from './simbrief/simbrief';
+import { createMappingApi } from './mapping/mappingApi';
 import { buildServer } from './server';
 
 const CHECKLISTS_PATH = 'config/checklists/a380.yaml';
@@ -24,7 +25,7 @@ async function main(): Promise<void> {
     : null;
   const sim: SimSource = mockSim ?? new SimConnectSim();
   const app = await buildServer({
-    config, sim, maps, checklists,
+    config, sim, maps, checklists, mapping: createMappingApi(),
     fetchRoute: (u) => fetchRoute(u),
     onRouteChange: (r) => mockSim?.setRoute(r),
   });

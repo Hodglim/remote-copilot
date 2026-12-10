@@ -236,4 +236,16 @@ describe('ControlEngine', () => {
     expect(engine.valueOf('flaps')).toBe('3');
     expect(engine.valueOf('gear')).toBe('UP');
   });
+
+  it('setMaps re-derives defs for the current aircraft and emits changed', () => {
+    const { engine, changed } = setup();
+    const m = structuredClone(maps);
+    const mock = m.find(x => x.id === 'mock-a380')!;
+    mock.controls = mock.controls.filter(c => c.id !== 'beacon');
+    changed.mockClear();
+    engine.setMaps(m);
+    expect(engine.defs().map(d => d.id)).not.toContain('beacon');
+    expect(engine.valueOf('flaps')).toBe('0');
+    expect(changed).toHaveBeenCalled();
+  });
 });

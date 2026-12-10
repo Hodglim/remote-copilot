@@ -86,4 +86,17 @@ describe('store', () => {
     ws.msg({ type: 'error', message: 'nope' });
     expect(store.lastError?.message).toBe('nope');
   });
+
+  it('merges mappingValues without touching state, and clears them on disconnect', () => {
+    const store = createStore('ws://x/ws', WS);
+    const ws = FakeWS.instances[0]!;
+    ws.open();
+    ws.msg({ type: 'snapshot', state: state(1) });
+    ws.msg({ type: 'mappingValues', values: { a: 1 } });
+    ws.msg({ type: 'mappingValues', values: { b: 2 } });
+    expect(store.mappingValues).toEqual({ a: 1, b: 2 });
+    expect(store.state).toEqual(state(1));
+    ws.drop();
+    expect(store.mappingValues).toEqual({});
+  });
 });
