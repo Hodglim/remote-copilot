@@ -1,45 +1,274 @@
-# Candidate RPN reads/writes per control, tried from the hidden #/mapping page (Task 15 fills these in).
+# Candidate RPN reads/writes per control for the iniBuilds A380, tried from the hidden #/mapping page.
+# Best guess first; the first read and the matching writes are what inibuilds-a380.yaml uses today.
+# Each write is a complete RPN line for ONE switch position (the label in notes says which).
+#
+# Sources:
+#   - MobiFlight HubHop presets, vendor "IniBuilds", aircraft "A380" (56 presets, Sep 2026):
+#     https://hubhop.mobiflight.com/  (full JSON: https://hubhop-api-mgtm.azure-api.net/api/v1/presets?type=json)
+#   - HubHop presets for the iniBuilds A350 (2020/2024), A330, A320, A300 - same developer, same variable style.
+#   - flightsim.to profiles (blocked to automated download; fetch them yourself and search their files for "INI_"):
+#     https://flightsim.to/affiliation/inibuilds-a380-airliner/mobiflight-profiles
+#     https://flightsim.to/affiliation/inibuilds-a380-airliner/miscellaneous   ("iniBuilds A380 YourControls Profile")
+#   - Standard MSFS SimVars / K-events where nothing A380-specific turned up.
+# HubHop A380 numbering: switch positions counted from the top, 0 = ON (TO), 1 = OFF (or AUTO/TAXI), 2 = OFF.
+# The iniBuilds A350 2024 presets sometimes count the other way (e.g. landing ON = 1), so check both.
+
 gear:
-  reads: []
-  writes: []
-  notes: ""
+  reads:
+    - "(A:GEAR HANDLE POSITION, Bool)"
+    - "(L:INI_GEAR_HANDLE_STATUS)"
+    - "(L:INI_GEAR_LEVER)"
+  writes:
+    - "(>K:GEAR_UP)"
+    - "(>K:GEAR_DOWN)"
+    - "0 (>K:GEAR_SET)"
+    - "1 (>K:GEAR_SET)"
+    - "0 (>L:INI_GEAR_HANDLE_STATUS)"
+    - "2 (>L:INI_GEAR_HANDLE_STATUS)"
+  notes: "Standard SimVar/K-events first (no A380 gear preset on HubHop). L:INI_GEAR_HANDLE_STATUS is the iniBuilds A300 lever (0 up, 1 mid, 2 down); L:INI_GEAR_LEVER is a naming guess. Writes are UP then DOWN for each form."
+
 gear_actual:
-  reads: []
+  reads:
+    - "(A:GEAR TOTAL PCT EXTENDED, Percent over 100)"
+    - "(A:GEAR CENTER POSITION, Percent over 100)"
+    - "(A:GEAR POSITION:0, Percent over 100)"
   writes: []
-  notes: ""
+  notes: "Indicator only. Standard SimVars, 0 = up, 1 = down."
+
 flaps:
-  reads: []
+  reads:
+    - "(A:FLAPS HANDLE INDEX, Number)"
+    - "(A:FLAPS HANDLE PERCENT, Percent over 100)"
+    - "(L:INI_FLAPS_HANDLE_POSITION)"
+  writes:
+    - "(>K:FLAPS_UP)"
+    - "(>K:FLAPS_1)"
+    - "(>K:FLAPS_2)"
+    - "(>K:FLAPS_3)"
+    - "(>K:FLAPS_DOWN)"
+    - "0 (>K:FLAPS_SET)"
+    - "4096 (>K:FLAPS_SET)"
+    - "8192 (>K:FLAPS_SET)"
+    - "12288 (>K:FLAPS_SET)"
+    - "16383 (>K:FLAPS_SET)"
+    - "(>K:FLAPS_INCR)"
+    - "(>K:FLAPS_DECR)"
+  notes: "Standard SimVars/K-events (no A380 flaps preset on HubHop). Writes in order 0, 1, 2, 3, FULL. If the handle index counts 1+F separately, 2/3/FULL may be indexes 3/4/5. L:INI_FLAPS_HANDLE_POSITION is a naming guess."
+
+flaps_actual:
+  reads:
+    - "(A:TRAILING EDGE FLAPS LEFT PERCENT, Percent over 100)"
+    - "(A:TRAILING EDGE FLAPS RIGHT PERCENT, Percent over 100)"
+    - "(A:LEADING EDGE FLAPS LEFT PERCENT, Percent over 100)"
   writes: []
-  notes: ""
+  notes: "Indicator only. Standard SimVars, 0 = retracted, 1 = fully extended."
+
 spoilers:
-  reads: []
-  writes: []
-  notes: ""
+  reads:
+    - "(A:SPOILERS ARMED, Bool) if{ 1 } els{ (A:SPOILERS HANDLE POSITION, Percent over 100) 0.95 > if{ 2 } els{ (A:SPOILERS HANDLE POSITION, Percent over 100) 0.05 < if{ 0 } els{ -1 } } }"
+    - "(A:SPOILERS ARMED, Bool)"
+    - "(A:SPOILERS HANDLE POSITION, Percent over 100)"
+    - "(L:INI_SPOILERS_ARMED)"
+    - "(L:INI_SPOILERS_HANDLE_POSITION)"
+  writes:
+    - "0 (>K:SPOILERS_ARM_SET) 0 (>K:SPOILERS_SET)"
+    - "0 (>K:SPOILERS_SET) 1 (>K:SPOILERS_ARM_SET)"
+    - "0 (>K:SPOILERS_ARM_SET) 16383 (>K:SPOILERS_SET)"
+    - "(>K:SPOILERS_ARM_ON)"
+    - "(>K:SPOILERS_ARM_OFF)"
+    - "(>K:SPOILERS_ON)"
+    - "(>K:SPOILERS_OFF)"
+    - "1 (>K:INI.SPOILERS_ARM_ON)"
+    - "1 (>K:INI.SPOILERS_ARM_OFF)"
+    - "1 (>L:INI_SPOILERS_ARMED)"
+    - "0 (>L:INI_SPOILERS_ARMED)"
+  notes: "First read combines armed + handle into 0 RETRACTED / 1 ARMED / 2 FULL (-1 = part extended). First three writes are RETRACTED, ARMED, FULL. INI.SPOILERS_ARM_ON/OFF are custom events on the iniBuilds A350 (HubHop); L:INI_SPOILERS_* are iniBuilds A300/A320 names."
+
 autobrake:
-  reads: []
-  writes: []
-  notes: ""
+  reads:
+    - "(L:INI_AUTOBRAKE_LEVEL)"
+    - "(A:AUTO BRAKE SWITCH CB, Number)"
+    - "(L:INI_AUTOBRAKE_ARMED)"
+    - "(L:INI_AUTOBRAKE_MODE)"
+  writes:
+    - "0 (>L:INI_AUTOBRAKE_LEVEL)"
+    - "1 (>L:INI_AUTOBRAKE_LEVEL)"
+    - "2 (>L:INI_AUTOBRAKE_LEVEL)"
+    - "3 (>L:INI_AUTOBRAKE_LEVEL)"
+    - "4 (>L:INI_AUTOBRAKE_LEVEL)"
+    - "5 (>L:INI_AUTOBRAKE_LEVEL)"
+    - "1 (>L:INI_AUTOBRAKE_ARMED_CMD)"
+    - "0 (>K:SET_AUTOBRAKE_CONTROL)"
+    - "1 (>K:SET_AUTOBRAKE_CONTROL)"
+    - "2 (>K:SET_AUTOBRAKE_CONTROL)"
+    - "3 (>K:SET_AUTOBRAKE_CONTROL)"
+    - "4 (>K:SET_AUTOBRAKE_CONTROL)"
+    - "(>K:INCREASE_AUTOBRAKE_CONTROL)"
+    - "(>K:DECREASE_AUTOBRAKE_CONTROL)"
+  notes: "LOW confidence. HubHop A380 has only 'AutoBrake RTO armed: 1 (>L:INI_AUTOBRAKE_ARMED_CMD)'. L:INI_AUTOBRAKE_LEVEL is the iniBuilds A320/A340 knob variable (0 off .. 3 max there). The A380 knob is RTO / DISARM / BTV / LO / 2 / 3 / HI - turn it in the cockpit and watch which read follows, then note the raw number per position. L:INI_AUTOBRAKE_MODE is a naming guess."
+
 beacon:
-  reads: []
-  writes: []
-  notes: ""
+  reads:
+    - "(L:INI_LIGHTS_BEACON)"
+    - "(A:LIGHT BEACON, Bool)"
+  writes:
+    - "0 (>L:INI_LIGHTS_BEACON)"
+    - "1 (>L:INI_LIGHTS_BEACON)"
+    - "1 (>K:BEACON_LIGHTS_SET)"
+    - "0 (>K:BEACON_LIGHTS_SET)"
+    - "(>B:AIRLINER_BEACON_TOGGLE_ON)"
+    - "(>B:AIRLINER_BEACON_TOGGLE_OFF)"
+  notes: "HubHop A380: 'Beacon on: 0 (>L:INI_LIGHTS_BEACON)', 'Beacon off: 1'. Writes are ON then OFF for each form. B:AIRLINER_BEACON_* are iniBuilds A330/A340 input events. iniBuilds forum reports default beacon K-events don't work on their aircraft."
+
 strobe:
-  reads: []
-  writes: []
-  notes: ""
+  reads:
+    - "(L:INI_LIGHTS_STROBE)"
+    - "(A:LIGHT STROBE, Bool)"
+  writes:
+    - "0 (>L:INI_LIGHTS_STROBE)"
+    - "1 (>L:INI_LIGHTS_STROBE)"
+    - "2 (>L:INI_LIGHTS_STROBE)"
+    - "(>B:AIRLINER_LIGHTS_EXT_STROBE_STATE3)"
+    - "(>B:AIRLINER_LIGHTS_EXT_STROBE_STATE2)"
+    - "(>B:AIRLINER_LIGHTS_EXT_STROBE_STATE1)"
+    - "(>B:AIRLINER_STROBE_TOGGLE_0)"
+    - "(>B:AIRLINER_STROBE_TOGGLE_1)"
+    - "(>B:AIRLINER_STROBE_TOGGLE_2)"
+  notes: "HubHop A380: 'Strobe on: 0', 'Strobe off: 1' - but the switch has ON/AUTO/OFF, so 1 may be AUTO and 2 OFF (iniBuilds A350 2020: 0 ON, 1 AUTO, 2 OFF). Writes are ON, AUTO, OFF for each form. STATE3/2/1 are the MSFS 2024 iniBuilds A350 input events (ON/AUTO/OFF)."
+
 landing_lights:
-  reads: []
-  writes: []
-  notes: ""
+  reads:
+    - "(L:INI_LIGHTS_LANDING)"
+    - "(A:LIGHT LANDING, Bool)"
+  writes:
+    - "0 (>L:INI_LIGHTS_LANDING)"
+    - "1 (>L:INI_LIGHTS_LANDING)"
+    - "1 (>K:LANDING_LIGHTS_SET)"
+    - "0 (>K:LANDING_LIGHTS_SET)"
+  notes: "HubHop A380: 'Landing light on: 0', 'Landing light off: 1'. The iniBuilds A350 2024 presets use the opposite (ON = 1) - check. Writes are ON then OFF for each form."
+
 nose_light:
-  reads: []
-  writes: []
-  notes: ""
+  reads:
+    - "(L:INI_LIGHTS_NOSE)"
+    - "(A:LIGHT TAXI, Bool)"
+  writes:
+    - "0 (>L:INI_LIGHTS_NOSE)"
+    - "1 (>L:INI_LIGHTS_NOSE)"
+    - "2 (>L:INI_LIGHTS_NOSE)"
+    - "(>B:AIRLINER_TAXILIGHT_TOGGLE_0)"
+    - "(>B:AIRLINER_TAXILIGHT_TOGGLE_1)"
+    - "(>B:AIRLINER_TAXILIGHT_TOGGLE_2)"
+  notes: "HubHop A380: 'Nose light TO: 0', 'Taxi: 1', 'OFF: 2' (same on the A350). Writes are TO, TAXI, OFF. B:AIRLINER_TAXILIGHT_TOGGLE_* are iniBuilds A330 input events."
+
 turnoff_lights:
-  reads: []
-  writes: []
-  notes: ""
-seatbelts_mock:
-  reads: []
-  writes: []
-  notes: ""
+  reads:
+    - "(L:INI_TURNOFF_LIGHT_SWITCH)"
+    - "(A:LIGHT TAXI:2, Bool)"
+  writes:
+    - "0 (>L:INI_TURNOFF_LIGHT_SWITCH)"
+    - "1 (>L:INI_TURNOFF_LIGHT_SWITCH)"
+  notes: "HubHop A380: 'RWY TURN OFF & CAMERA ON: 0', 'OFF: 1'. Writes are ON then OFF. The A:LIGHT TAXI:2 index is a guess."
+
+seatbelts:
+  reads:
+    - "(L:INI_SEATBELTS_SWITCH)"
+    - "(A:CABIN SEATBELTS ALERT SWITCH, Bool)"
+  writes:
+    - "0 (>L:INI_SEATBELTS_SWITCH)"
+    - "1 (>L:INI_SEATBELTS_SWITCH)"
+    - "2 (>L:INI_SEATBELTS_SWITCH)"
+    - "(>B:AIRLINER_SEATBELTS_TOGGLE_ON)"
+    - "(>B:AIRLINER_SEATBELTS_TOGGLE_OFF)"
+    - "(>K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)"
+  notes: "HubHop A380: 'Seatbelt ON: 0', 'Auto: 1', 'OFF: 2'. Writes are ON, AUTO, OFF. B: events are iniBuilds A330."
+
+no_smoking:
+  reads:
+    - "(L:INI_SIGNS_NO_MOBILE)"
+    - "(L:INI_NO_SMOKING_SWITCH)"
+    - "(A:CABIN NO SMOKING ALERT SWITCH, Bool)"
+  writes:
+    - "0 (>L:INI_SIGNS_NO_MOBILE)"
+    - "1 (>L:INI_SIGNS_NO_MOBILE)"
+    - "2 (>L:INI_SIGNS_NO_MOBILE)"
+    - "0 (>L:INI_NO_SMOKING_SWITCH)"
+    - "1 (>L:INI_NO_SMOKING_SWITCH)"
+    - "2 (>L:INI_NO_SMOKING_SWITCH)"
+    - "(>B:AIRLINER_NOSMOKING_TOGGLE_0)"
+    - "(>B:AIRLINER_NOSMOKING_TOGGLE_1)"
+    - "(>B:AIRLINER_NOSMOKING_TOGGLE_2)"
+  notes: "HubHop A380: 'Mobile LT Auto: 1 (>L:INI_SIGNS_NO_MOBILE)'. ON=0/OFF=2 by analogy with the A350. Writes are ON, AUTO, OFF for each form."
+
+xpdr_tcas:
+  reads:
+    - "(L:INI_tcas_mode_pedestal)"
+    - "(L:INI_TCAS_MODE)"
+    - "(A:TRANSPONDER STATE:1, Number)"
+  writes:
+    - "0 (>L:INI_tcas_mode_pedestal)"
+    - "3 (>L:INI_tcas_mode_pedestal)"
+    - "2 (>L:INI_tcas_mode_pedestal)"
+    - "1 (>L:INI_tcas_mode_pedestal)"
+    - "(>B:AIRLINER_TCAS_STBY_0)"
+    - "(>B:AIRLINER_TCAS_STBY_1)"
+    - "(>B:AIRLINER_TCAS_STBY_2)"
+  notes: "No A380 preset. iniBuilds A350/A300: L:INI_tcas_mode_pedestal 0 STBY, 1 XPDR, 2 TA/RA, 3 TA ONLY. Writes are STBY, TA, TA/RA, (XPDR). B:AIRLINER_TCAS_STBY_0/1/2 are iniBuilds A330 (STBY/TA/TA-RA). Transponder state 0 off .. 4 alt is standard."
+
+apu_master:
+  reads:
+    - "(L:INI_APU_MASTER_SWITCH)"
+    - "(A:APU SWITCH, Bool)"
+  writes:
+    - "0 (>L:INI_APU_MASTER_SWITCH)"
+    - "1 (>L:INI_APU_MASTER_SWITCH)"
+    - "(>B:AIRLINER_APU_MASTER_OFF)"
+    - "(>B:AIRLINER_APU_MASTER_ON)"
+    - "(>K:APU_OFF_SWITCH)"
+  notes: "No A380 preset. iniBuilds A350 (2020/2024): L:INI_APU_MASTER_SWITCH 0/1. B: events are iniBuilds A330. Writes are OFF then ON."
+
+apu_start:
+  reads:
+    - "(L:INI_APU_START_BUTTON)"
+    - "(L:INI_APU_AVAILABLE)"
+    - "(A:APU PCT RPM, Percent over 100)"
+  writes:
+    - "1 (>L:INI_APU_START_BUTTON)"
+    - "(>B:AIRLINER_APU_START_TOGGLE)"
+    - "(>K:APU_STARTER)"
+  notes: "No A380 preset. iniBuilds A350 2024: 'APU START PRESS: 1 (>L:INI_APU_START_BUTTON)'; L:INI_APU_AVAILABLE = AVAIL light. B: event is iniBuilds A340."
+
+apu_bleed:
+  reads:
+    - "(L:INI_AIR_BLEED_APU)"
+    - "(L:INI_APU_BLEED_BUTTON)"
+    - "(A:BLEED AIR APU, Bool)"
+  writes:
+    - "0 (>L:INI_AIR_BLEED_APU)"
+    - "1 (>L:INI_AIR_BLEED_APU)"
+    - "(>B:AIRLINER_AIR_APU_BLEED_OFF)"
+    - "(>B:AIRLINER_AIR_APU_BLEED_ON)"
+  notes: "No A380 preset. iniBuilds A350: L:INI_AIR_BLEED_APU; A350 2024 / A330 input events AIRLINER_AIR_APU_BLEED_ON/OFF; L:INI_APU_BLEED_BUTTON is the A330 light. Writes are OFF then ON."
+
+wing_anti_ice:
+  reads:
+    - "(L:INI_WING_ANTI_ICE1_STATE)"
+    - "(L:INI_WING_ANTI_ICE)"
+    - "(A:STRUCTURAL DEICE SWITCH, Bool)"
+  writes:
+    - "0 (>L:INI_WING_ANTI_ICE1_STATE)"
+    - "1 (>L:INI_WING_ANTI_ICE1_STATE)"
+    - "(>B:AIRLINER_WING_ICE_OFF)"
+    - "(>B:AIRLINER_WING_ICE_ON)"
+  notes: "No A380 preset. iniBuilds A350: L:INI_WING_ANTI_ICE1_STATE; A330: L:INI_WING_ANTI_ICE and B:AIRLINER_WING_ICE_ON/OFF. Writes are OFF then ON."
+
+eng_anti_ice:
+  reads:
+    - "(L:INI_ENG_ANTI_ICE1_STATE)"
+    - "(L:INI_ENG1_ANTI_ICE)"
+    - "(A:ENG ANTI ICE:1, Bool)"
+  writes:
+    - "0 (>L:INI_ENG_ANTI_ICE1_STATE) 0 (>L:INI_ENG_ANTI_ICE2_STATE) 0 (>L:INI_ENG_ANTI_ICE3_STATE) 0 (>L:INI_ENG_ANTI_ICE4_STATE)"
+    - "1 (>L:INI_ENG_ANTI_ICE1_STATE) 1 (>L:INI_ENG_ANTI_ICE2_STATE) 1 (>L:INI_ENG_ANTI_ICE3_STATE) 1 (>L:INI_ENG_ANTI_ICE4_STATE)"
+    - "(>B:AIRLINER_ENG1_ICE_ON) (>B:AIRLINER_ENG2_ICE_ON) (>B:AIRLINER_ENG3_ICE_ON) (>B:AIRLINER_ENG4_ICE_ON)"
+    - "(>B:AIRLINER_ENG1_ICE_OFF) (>B:AIRLINER_ENG2_ICE_OFF) (>B:AIRLINER_ENG3_ICE_OFF) (>B:AIRLINER_ENG4_ICE_OFF)"
+  notes: "No A380 preset. Extends iniBuilds A350 L:INI_ENG_ANTI_ICE1/2_STATE and A330 B:AIRLINER_ENG1/2_ICE_ON/OFF to four engines. First two writes are OFF then ON (all engines)."

@@ -10,6 +10,7 @@
     "dev": "concurrently -k \"tsx watch src/server/main.ts --mock\" \"vite\"",
     "build:web": "vite build",
     "start": "npm run build:web && tsx src/server/main.ts",
+    "tunnel": "powershell -ExecutionPolicy Bypass -File scripts/tunnel.ps1",
     "test": "vitest run",
     "build": "vite build"
   },

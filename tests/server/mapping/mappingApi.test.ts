@@ -13,10 +13,12 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('mappingApi', () => {
-  it('lists candidates for each mock control', () => {
+  it('lists candidates from the candidates file', () => {
     const c = createMappingApi('config/aircraft').candidates();
     expect(Object.keys(c)).toContain('gear');
-    expect(c.gear).toEqual({ reads: [], writes: [] });
+    expect(c.gear!.reads).toContain('(A:GEAR HANDLE POSITION, Bool)');
+    expect(c.gear!.writes.length).toBeGreaterThan(0);
+    expect(typeof c.gear!.notes).toBe('string');
   });
 
   it('save updates existing control and keeps file comments', () => {
@@ -44,7 +46,7 @@ describe('mappingApi', () => {
       positions: [{ value: 'A', label: 'A', raw: 0 }, { value: 'B', label: 'B', raw: 1 }],
     } });
     expect(r).toEqual({ ok: true });
-    const c = loadControlMaps(dir)[0]!.controls.find(x => x.id === 'newthing')!;
+    const c = loadControlMaps(dir).find(m => m.id === 'mock-a380')!.controls.find(x => x.id === 'newthing')!;
     expect(c.read).toBe('(L:X)');
     expect(c.verified).toBe(false);
   });
