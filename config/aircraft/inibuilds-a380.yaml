@@ -103,7 +103,19 @@ controls:
       - { value: "HI", label: "HI", raw: 8 }
       - { value: "RTO", label: "RTO", raw: 4 }
     verified: false
-    notes: "Knob values measured in cockpit 2026-12-10: LO=5, 2=6, 3=7, HI=8; BTV won't stay selected. DISARM=0 and RTO=4 are PROVISIONAL (inferred) - confirm on the mapping page. Writes TBD: find a command that turns the knob (candidates) and confirm it via this read."
+    notes: "Dial readout. Measured in cockpit 2026-12-10: LO=5, 2=6, 3=7, HI=8; BTV won't stay selected; 4 while the separate RTO push-button is armed. DISARM=0 provisional. No command found that turns the dial (all candidates tried 2026-12-10), so this stays read-only. RTO is the autobrake_rto control."
+  - id: autobrake_rto
+    label: Autobrake RTO
+    group: Gear & Flaps
+    kind: toggle
+    # Aircraft-derived level is 4 while RTO is armed. INI_AUTOBRAKE_ARMED_CMD is a push (toggle),
+    # so each position only presses when the current state differs - never a blind flip.
+    read: "(L:INI_AUTOBRAKE_LEVEL) 4 =="
+    positions:
+      - { value: "OFF", label: "OFF", raw: 0, set: "(L:INI_AUTOBRAKE_LEVEL) 4 == if{ 1 (>L:INI_AUTOBRAKE_ARMED_CMD) }" }
+      - { value: "ARMED", label: "ARMED", raw: 1, set: "(L:INI_AUTOBRAKE_LEVEL) 4 != if{ 1 (>L:INI_AUTOBRAKE_ARMED_CMD) }" }
+    verified: false
+    notes: "RTO is a separate push-button on the A380. 1 (>L:INI_AUTOBRAKE_ARMED_CMD) toggled RTO on/off in the cockpit (2026-12-10); writing 4 to INI_AUTOBRAKE_LEVEL also armed it. Conditional press prevents flipping the wrong way. Assumes level reads 4 exactly while RTO is armed - confirm."
   # ---------------------------------------------------------------- Lights
   - id: beacon
     label: Beacon

@@ -90,6 +90,16 @@ spoilers_arm:
     - "1 (>K:INI.SPOILERS_ARM_OFF)"
   notes: "Arming is independent of the lever on the A380. L:INI_SPOILERS_ARMED measured 1 armed / 0 not (2026-12-10). K:SPOILERS_ARM_SET seen to arm/disarm during the first test."
 
+autobrake_rto:
+  reads:
+    - "(L:INI_AUTOBRAKE_LEVEL) 4 =="
+    - "(L:INI_AUTOBRAKE_LEVEL)"
+  writes:
+    - "(L:INI_AUTOBRAKE_LEVEL) 4 != if{ 1 (>L:INI_AUTOBRAKE_ARMED_CMD) }"
+    - "(L:INI_AUTOBRAKE_LEVEL) 4 == if{ 1 (>L:INI_AUTOBRAKE_ARMED_CMD) }"
+    - "1 (>L:INI_AUTOBRAKE_ARMED_CMD)"
+  notes: "RTO push-button. Plain '1 (>L:INI_AUTOBRAKE_ARMED_CMD)' toggles (confirmed 2026-12-10); the first two writes are the conditional ARMED / OFF presses used by the map."
+
 autobrake:
   reads:
     - "(L:INI_AUTOBRAKE_LEVEL)"

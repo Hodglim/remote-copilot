@@ -72,6 +72,26 @@ describe('inibuilds-a380.yaml', () => {
     expect(rawToValue(ab.positions, 8)).toBe('HI');
   });
 
+  it('autobrake RTO is a push-button toggle that only presses when the state differs', () => {
+    const rto = real.controls.find(c => c.id === 'autobrake_rto')!;
+    expect(rto.kind).toBe('toggle');
+    // state comes from the aircraft-derived level (4 = RTO armed), never from the variable we write
+    expect(rto.read).toBe('(L:INI_AUTOBRAKE_LEVEL) 4 ==');
+    expect(rawToValue(rto.positions, 1)).toBe('ARMED');
+    expect(rawToValue(rto.positions, 0)).toBe('OFF');
+    const on = rto.positions.find(p => p.value === 'ARMED')!.set!;
+    const off = rto.positions.find(p => p.value === 'OFF')!.set!;
+    expect(on).toBe('(L:INI_AUTOBRAKE_LEVEL) 4 != if{ 1 (>L:INI_AUTOBRAKE_ARMED_CMD) }');
+    expect(off).toBe('(L:INI_AUTOBRAKE_LEVEL) 4 == if{ 1 (>L:INI_AUTOBRAKE_ARMED_CMD) }');
+    for (const s of [on, off]) expect(s).not.toContain('>L:INI_AUTOBRAKE_LEVEL');
+  });
+
+  it('autobrake dial readout shows RTO when the aircraft reports level 4', () => {
+    const ab = real.controls.find(c => c.id === 'autobrake')!;
+    expect(rawToValue(ab.positions, 4)).toBe('RTO');
+    expect(rawToValue(ab.positions, 0)).toBe('DISARM');
+  });
+
   it('controls confirmed working in the cockpit are marked verified', () => {
     for (const id of ['gear', 'gear_actual', 'flaps', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights']) {
       expect(real.controls.find(c => c.id === id)!.verified, id).toBe(true);
