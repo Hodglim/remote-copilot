@@ -367,6 +367,18 @@ describe('server', () => {
     }
   });
 
+  it('GET /api/mapping/control/:id is auth-gated and returns the entry from the current aircraft map', async () => {
+    await start({ mapping: createMappingApi('config/aircraft') });
+    const a = await connect();
+    await a.waitFor((x) => x.type === 'snapshot');
+    expect((await app.inject({ method: 'GET', url: '/api/mapping/control/gear' })).statusCode).toBe(401);
+    const res = await app.inject({ method: 'GET', url: '/api/mapping/control/gear', headers: { cookie } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ mapFile: 'mock-a380.yaml', control: { id: 'gear', read: '(L:MOCK_GEAR)' } });
+    const missing = await app.inject({ method: 'GET', url: '/api/mapping/control/nope', headers: { cookie } });
+    expect(missing.statusCode).toBe(404);
+  });
+
   it('serves webRoot with SPA fallback behind auth', async () => {
     webRoot = mkdtempSync(join(tmpdir(), 'rc-web-'));
     writeFileSync(join(webRoot, 'index.html'), '<!doctype html><title>RC</title>');

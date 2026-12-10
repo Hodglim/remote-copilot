@@ -12,6 +12,7 @@ import { ChecklistEngine } from './checklists/checklistEngine';
 import type { MappingApi, SaveRequest } from './mapping/mappingApi';
 import { createAuth } from './auth/auth';
 import { parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
+import { INVALID_RPN_MESSAGE, validRpn } from '../shared/rpn';
 import type { AppState, Result, Route, RouteState, SimStatus, Telemetry } from '../shared/types';
 
 export interface ServerDeps {
@@ -182,10 +183,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   }
 
   // ---- mapping page ----
-  const validRpn = (s: string) => s.length > 0 && s.length <= 1000 && /^[ -~\t\r\n]*$/.test(s);
   function mapWatch(ws: WebSocket, rpns: string[]): Result {
     if (!deps.mapping) return { ok: false, error: 'Mapping not available' };
-    if (rpns.length > 100 || !rpns.every(validRpn)) return { ok: false, error: 'Invalid RPN (non-empty ASCII, max 1000 chars)' };
+    if (rpns.length > 100 || !rpns.every(validRpn)) return { ok: false, error: INVALID_RPN_MESSAGE };
     let c = mapClients.get(ws);
     if (!c) {
       c = { owner: `mapping:${nextClientId++}`, rpns: new Set() };
@@ -197,7 +197,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   }
   function mapExec(ws: WebSocket, rpn: string): Result {
     if (!deps.mapping) return { ok: false, error: 'Mapping not available' };
-    if (!validRpn(rpn)) return { ok: false, error: 'Invalid RPN (non-empty ASCII, max 1000 chars)' };
+    if (!validRpn(rpn)) return { ok: false, error: INVALID_RPN_MESSAGE };
     sim.execute(rpn).catch((e: unknown) => send(ws, { type: 'error', message: e instanceof Error ? e.message : String(e) }));
     return { ok: true };
   }
@@ -271,6 +271,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   if (deps.mapping) {
     const mapping = deps.mapping;
     app.get('/api/mapping/candidates', async () => mapping.candidates());
+    app.get<{ Params: { id: string } }>('/api/mapping/control/:id', async (req, reply) => {
+      const entry = mapping.entry(req.params.id, controls.mapId());
+      if (!entry) return reply.code(404).send({ ok: false, error: `No map entry for control "${req.params.id}"` });
+      return entry;
+    });
     app.post('/api/mapping/save', async (req, reply) => {
       const r = mapping.save(req.body as SaveRequest);
       if (!r.ok) return reply.code(400).send(r);

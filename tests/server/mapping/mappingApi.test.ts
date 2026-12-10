@@ -72,4 +72,58 @@ describe('mappingApi', () => {
       expect(api.save({ mapFile, control }).ok).toBe(false);
     }
   });
+  it('entry returns the full current entry, preferring the given map id', () => {
+    const api = createMappingApi(dir);
+    expect(api.entry('gear', 'mock-a380')).toEqual({
+      mapFile: 'mock-a380.yaml',
+      control: {
+        id: 'gear', read: '(L:MOCK_GEAR)', verified: false,
+        positions: [{ value: 'UP', label: 'UP', raw: 0, set: '0 (>L:MOCK_GEAR)' }, { value: 'DOWN', label: 'DOWN', raw: 1, set: '1 (>L:MOCK_GEAR)' }],
+      },
+    });
+    const ini = api.entry('gear', 'inibuilds-a380')!;
+    expect(ini.mapFile).toBe('inibuilds-a380.yaml');
+    expect(ini.control.notes).toContain('K-events');
+    expect(ini.control.positions[0]).toEqual({ value: 'UP', label: 'UP', raw: 0, set: '(>K:GEAR_UP)' });
+    expect(api.entry('gear', null)?.control.id).toBe('gear');
+    expect(api.entry('no-such-control', 'mock-a380')).toBeNull();
+  });
+
+  it('save keeps read and notes when they are omitted', () => {
+    const api = createMappingApi(dir);
+    expect(api.save({ mapFile: 'inibuilds-a380.yaml', control: {
+      id: 'gear', verified: true,
+      positions: [{ value: 'UP', label: 'UP', raw: 0, set: '(>K:GEAR_UP)' }, { value: 'DOWN', label: 'DOWN', raw: 1, set: '(>K:GEAR_DOWN)' }],
+    } })).toEqual({ ok: true });
+    const gear = createMappingApi(dir).entry('gear', 'inibuilds-a380')!.control;
+    expect(gear.read).toBe('(A:GEAR HANDLE POSITION, Bool)');
+    expect(gear.notes).toContain('K-events');
+    expect(gear.verified).toBe(true);
+  });
+
+  it('save keeps positions when omitted, and deletes read/notes on explicit null', () => {
+    const api = createMappingApi(dir);
+    expect(api.save({ mapFile: 'inibuilds-a380.yaml', control: { id: 'gear', verified: false, read: null, notes: null } })).toEqual({ ok: true });
+    const gear = api.entry('gear', 'inibuilds-a380')!.control;
+    expect(gear.read).toBeUndefined();
+    expect(gear.notes).toBeUndefined();
+    expect(gear.positions).toHaveLength(2);
+    expect(gear.positions[1]!.set).toBe('(>K:GEAR_DOWN)');
+  });
+
+  it('save rejects read/set RPNs that fail validRpn and leaves the file unchanged', () => {
+    const api = createMappingApi(dir);
+    const before = readFileSync(join(dir, 'mock-a380.yaml'), 'utf8');
+    const pos = (set: string) => [{ value: 'A', label: 'A', raw: 0, set }];
+    for (const control of [
+      { id: 'gear', verified: true, read: '(L:é)', positions: pos('1 (>L:X)') },
+      { id: 'gear', verified: true, read: 'x'.repeat(1001), positions: pos('1 (>L:X)') },
+      { id: 'gear', verified: true, read: '(L:X)', positions: pos('1 (>L:☃)') },
+      { id: 'gear', verified: true, read: '(L:X)', positions: pos('') },
+    ]) {
+      const r = api.save({ mapFile: 'mock-a380.yaml', control });
+      expect(r.ok, JSON.stringify(control).slice(0, 60)).toBe(false);
+    }
+    expect(readFileSync(join(dir, 'mock-a380.yaml'), 'utf8')).toBe(before);
+  });
 });

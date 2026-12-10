@@ -1,10 +1,18 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Store } from '../store';
 
 interface Candidates { [id: string]: { reads: string[]; writes: string[]; notes?: string } }
 interface PosRow { value: string; label: string; raw: string; set: string }
+interface EntryPosition { value: string; label: string; raw?: number | [number, number]; set?: string }
+/** GET /api/mapping/control/:id */
+interface EntryResponse { mapFile: string; control: { id: string; read?: string; positions: EntryPosition[]; verified: boolean; notes?: string } }
 
 const emptyRow = (): PosRow => ({ value: '', label: '', raw: '', set: '' });
+const toRow = (p: EntryPosition): PosRow => ({
+  value: p.value, label: p.label,
+  raw: p.raw === undefined ? '' : Array.isArray(p.raw) ? `${p.raw[0]},${p.raw[1]}` : String(p.raw),
+  set: p.set ?? '',
+});
 
 function parseRaw(s: string): number | [number, number] | undefined | 'bad' {
   const t = s.trim();
@@ -29,7 +37,16 @@ export function MappingPage({ store, live }: { store: Store; live: boolean }) {
   const [rows, setRows] = useState<PosRow[]>([emptyRow()]);
   const [notes, setNotes] = useState('');
   const [mapFile, setMapFile] = useState(`${mapId ?? 'inibuilds-a380'}.yaml`);
+  /** Set once the user edits the map file or an entry supplies it: then the snapshot's mapId no longer overrides it. */
+  const mapFileFixed = useRef(false);
+  /** The form holds the full current entry (or a confirmed-new one) only once this is true; save is blocked before. */
+  const [loaded, setLoaded] = useState(false);
+  const selected = useRef('');
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (mapId && !mapFileFixed.current) setMapFile(`${mapId}.yaml`);
+  }, [mapId]);
 
   useEffect(() => {
     fetch('/api/mapping/candidates')
@@ -64,6 +81,7 @@ export function MappingPage({ store, live }: { store: Store; live: boolean }) {
   const setRow = (i: number, patch: Partial<PosRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   function selectControl(id: string) {
+    selected.current = id;
     setControlId(id);
     setExtraReads([]);
     setExtraWrites([]);
@@ -71,10 +89,31 @@ export function MappingPage({ store, live }: { store: Store; live: boolean }) {
     setRows([emptyRow()]);
     setNotes(cands[id]?.notes ?? '');
     setStatus(null);
+    setLoaded(false);
+    if (!id) return;
+    // Prefill from the saved entry so a save never silently drops fields the form didn't show.
+    fetch(`/api/mapping/control/${encodeURIComponent(id)}`)
+      .then(async (r) => {
+        if (selected.current !== id) return;
+        if (r.status === 404) { setLoaded(true); return; } // new control: empty form is the whole truth
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const e = (await r.json()) as EntryResponse;
+        if (selected.current !== id) return;
+        setRead(e.control.read ?? '');
+        setRows(e.control.positions.length ? e.control.positions.map(toRow) : [emptyRow()]);
+        setNotes(e.control.notes ?? '');
+        setMapFile(e.mapFile);
+        mapFileFixed.current = true;
+        setLoaded(true);
+      })
+      .catch((err: Error) => {
+        if (selected.current === id) setStatus({ ok: false, text: `Could not load the saved entry for ${id}: ${err.message} (save disabled)` });
+      });
   }
 
   async function save(verified: boolean) {
     if (!controlId) { setStatus({ ok: false, text: 'Choose a control first' }); return; }
+    if (!loaded) { setStatus({ ok: false, text: 'The saved entry has not loaded yet; not saving' }); return; }
     const positions = [];
     for (const r of rows) {
       if (!r.value && !r.label && !r.raw && !r.set) continue;
@@ -82,7 +121,8 @@ export function MappingPage({ store, live }: { store: Store; live: boolean }) {
       if (raw === 'bad') { setStatus({ ok: false, text: `Bad raw "${r.raw}" (use a number or "min,max")` }); return; }
       positions.push({ value: r.value, label: r.label || r.value, ...(raw !== undefined ? { raw } : {}), ...(r.set ? { set: r.set } : {}) });
     }
-    const control = { id: controlId, ...(read ? { read } : {}), positions, verified, ...(notes ? { notes } : {}) };
+    // The form mirrors the whole entry, so an empty read/notes means "remove it" (explicit null).
+    const control = { id: controlId, read: read || null, positions, verified, notes: notes || null };
     try {
       const res = await fetch('/api/mapping/save', {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mapFile, control }),
@@ -128,7 +168,9 @@ export function MappingPage({ store, live }: { store: Store; live: boolean }) {
             <button type="button" onClick={() => setRead(r)} disabled={read === r}>{read === r ? 'Chosen read' : 'Use as read'}</button>
           </div>
         ))}
-        <p>Chosen read: <code>{read || '(none)'}</code></p>
+        <p>Chosen read: <code>{read || '(none)'}</code>{' '}
+          {read && <button type="button" onClick={() => setRead('')}>Clear read</button>}
+        </p>
       </section>
 
       <section class="panel">
@@ -170,7 +212,7 @@ export function MappingPage({ store, live }: { store: Store; live: boolean }) {
       <section class="panel">
         <h2>Save</h2>
         <div class="map-row">
-          <label>Map file <input type="text" value={mapFile} onInput={(e) => setMapFile((e.target as HTMLInputElement).value)} /></label>
+          <label>Map file <input type="text" value={mapFile} onInput={(e) => { mapFileFixed.current = true; setMapFile((e.target as HTMLInputElement).value); }} /></label>
           <label>Notes <input class="map-rpn" type="text" value={notes} onInput={(e) => setNotes((e.target as HTMLInputElement).value)} /></label>
         </div>
         <button type="button" onClick={() => void save(true)}>Save verified</button>{' '}
