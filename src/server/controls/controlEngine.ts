@@ -39,6 +39,7 @@ export class ControlEngine extends EventEmitter<{ changed: [] }> {
     sim.on('status', s => this.onStatus(s === 'connected'));
     sim.on('aircraft', t => this.onAircraft(t));
     sim.on('value', (rpn, v) => this.onValue(rpn, v));
+    sim.on('unknown', rpns => this.onUnknown(rpns));
   }
 
   /** Swaps in reloaded maps (e.g. after a mapping save) and re-derives defs/states for the current aircraft. */
@@ -125,6 +126,18 @@ export class ControlEngine extends EventEmitter<{ changed: [] }> {
         if (s.status === 'failed') this.setState(c.id, { id: c.id, value, status: 'idle' });
         else this.setState(c.id, { ...s, value });
       }
+    }
+  }
+
+  /** Readback lost for these rpns: drop the cached raw values and show the controls as unknown (status kept). */
+  private onUnknown(rpns: string[]): void {
+    const lost = new Set(rpns);
+    for (const r of lost) this.raw.delete(r);
+    if (!this.map) return;
+    for (const c of this.map.controls) {
+      if (!c.read || !lost.has(c.read)) continue;
+      const s = this.stateMap[c.id]!;
+      if (s.value !== null) this.setState(c.id, { ...s, value: null });
     }
   }
 

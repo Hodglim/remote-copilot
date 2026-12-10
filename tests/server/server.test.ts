@@ -318,6 +318,17 @@ describe('server', () => {
     expect(b.msgs.some((x) => x.type === 'mappingValues')).toBe(false);
   });
 
+  it("sim 'unknown' reaches dashboards as unknown controls and mapping watchers as null", async () => {
+    await start({ mapping: createMappingApi('config/aircraft') });
+    const a = await connect();
+    await a.waitFor((x) => x.type === 'snapshot');
+    a.send({ type: 'mapWatch', rpns: ['(L:MOCK_FLAPS)'] });
+    await a.waitFor((x) => x.type === 'mappingValues');
+    sim.emit('unknown', ['(L:MOCK_FLAPS)']);
+    expect(await a.waitFor((x) => x.type === 'mappingValues')).toEqual({ type: 'mappingValues', values: { '(L:MOCK_FLAPS)': null } });
+    await a.waitFor(upd((p) => p.controls?.states.flaps?.value === null));
+  });
+
   it('mapExec rejects non-ASCII and over-long rpns', async () => {
     await start({ mapping: createMappingApi('config/aircraft') });
     const a = await connect();

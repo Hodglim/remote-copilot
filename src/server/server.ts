@@ -153,6 +153,14 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     for (const [ws, c] of mapClients) if (c.rpns.has(rpn)) send(ws, { type: 'mappingValues', values: { [rpn]: value } });
   };
   sim.on('value', onMapValue);
+  const onMapUnknown = (rpns: string[]) => {
+    for (const [ws, c] of mapClients) {
+      const values: Record<string, null> = {};
+      for (const r of rpns) if (c.rpns.has(r)) values[r] = null;
+      if (Object.keys(values).length > 0) send(ws, { type: 'mappingValues', values });
+    }
+  };
+  sim.on('unknown', onMapUnknown);
   controls.on('changed', onControlsChanged);
   checklists.on('changed', refreshChecklists);
 
@@ -296,6 +304,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     sim.off('aircraft', onAircraft);
     sim.off('telemetry', onTelemetry);
     sim.off('value', onMapValue);
+    sim.off('unknown', onMapUnknown);
     controls.off('changed', onControlsChanged);
     checklists.off('changed', refreshChecklists);
     routeSeq++; // discard any in-flight route fetch result

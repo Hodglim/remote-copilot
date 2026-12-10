@@ -12,6 +12,11 @@ import { EventEmitter } from 'node:events';
  * - The WASM reads its command channel with the CHANGED flag, so an identical repeated command is ignored:
  *   follow commands that may repeat with "MF.DummyCmd" (an unknown command the module ignores).
  * - All areas are created by the WASM module; clients only map names to IDs.
+ *
+ * Lost-Pong recovery: every sync arms a timeout. If the fencing Pong doesn't arrive in time the client
+ * emits 'stale' (watched values can no longer be trusted — the owner must show them as unknown) and re-sends
+ * the sync batch; after `maxSyncRetries` resyncs without a Pong it emits 'lost' and becomes not ready, so the
+ * owner re-handshakes with connect(). Values stay withheld until a sync is fenced again.
  */
 export const MF_MESSAGE_SIZE = 1024;
 export const MF_LVARS_AREA_SIZE = 4096;
@@ -19,6 +24,15 @@ export const MF_MAX_VARS = MF_LVARS_AREA_SIZE / 4;
 export const MF_DEFAULT_COMMAND = 'MobiFlight.Command';
 export const MF_DEFAULT_RESPONSE = 'MobiFlight.Response';
 const DUMMY = 'MF.DummyCmd';
+export const MF_SYNC_TIMEOUT_MS = 3_000;
+export const MF_MAX_SYNC_RETRIES = 2;
+
+export interface MobiFlightOptions {
+  /** How long a sync may wait for its Pong before it is considered lost. */
+  syncTimeoutMs?: number;
+  /** Resyncs attempted after a lost Pong before giving up ('lost', not ready). */
+  maxSyncRetries?: number;
+}
 
 export interface ClientDataTransport {
   /** Maps a client-data area name to an ID (the MobiFlight WASM creates every area itself). */
@@ -37,8 +51,17 @@ interface Areas { command: number; response: number; lvars: number }
 /** Float32 carries ~7 significant digits; drop the binary noise (0.10000000149 → 0.1). */
 const clean = (v: number) => (Number.isFinite(v) ? Number(v.toPrecision(7)) : v);
 
-export class MobiFlightClient extends EventEmitter<{ value: [rpn: string, value: number]; ready: [] }> {
+export class MobiFlightClient extends EventEmitter<{
+  value: [rpn: string, value: number];
+  ready: [];
+  /** A sync's Pong timed out: previously emitted values are no longer trustworthy. */
+  stale: [];
+  /** Gave up after repeated lost Pongs: not ready until connect() succeeds again. */
+  lost: [];
+}> {
   private defaultCmd: number | null = null;
+  /** Client channel IDs, mapped and subscribed once; reused by a re-handshake. */
+  private clientAreas: Areas | null = null;
   private connecting: Promise<void> | null = null;
   private resolveConnect: (() => void) | null = null;
   private areas: Areas | null = null;
@@ -48,9 +71,16 @@ export class MobiFlightClient extends EventEmitter<{ value: [rpn: string, value:
   /** Syncs (Clear…Add…Ping) sent but not yet answered by Pong; values are withheld while > 0. */
   private pendingSyncs = 0;
   private definedFloats = 0;
+  private syncTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Consecutive sync timeouts since the last Pong. */
+  private syncFailures = 0;
+  private readonly syncTimeoutMs: number;
+  private readonly maxSyncRetries: number;
 
-  constructor(private readonly t: ClientDataTransport, private readonly clientName = 'RemoteCopilot') {
+  constructor(private readonly t: ClientDataTransport, private readonly clientName = 'RemoteCopilot', opts: MobiFlightOptions = {}) {
     super();
+    this.syncTimeoutMs = opts.syncTimeoutMs ?? MF_SYNC_TIMEOUT_MS;
+    this.maxSyncRetries = opts.maxSyncRetries ?? MF_MAX_SYNC_RETRIES;
   }
 
   get isReady(): boolean { return this.areas !== null; }
@@ -65,10 +95,12 @@ export class MobiFlightClient extends EventEmitter<{ value: [rpn: string, value:
     this.connecting = new Promise<void>((resolve, reject) => {
       this.resolveConnect = resolve;
       void (async () => {
-        const cmd = await this.t.createArea(MF_DEFAULT_COMMAND, MF_MESSAGE_SIZE);
-        const resp = await this.t.createArea(MF_DEFAULT_RESPONSE, MF_MESSAGE_SIZE);
-        this.t.onString(resp, s => this.onDefaultResponse(s));
-        this.defaultCmd = cmd;
+        if (this.defaultCmd === null) {
+          const cmd = await this.t.createArea(MF_DEFAULT_COMMAND, MF_MESSAGE_SIZE);
+          const resp = await this.t.createArea(MF_DEFAULT_RESPONSE, MF_MESSAGE_SIZE);
+          this.t.onString(resp, s => this.onDefaultResponse(s));
+          this.defaultCmd = cmd;
+        }
         this.sendHandshake();
       })().catch((e: unknown) => {
         this.connecting = null;
@@ -100,6 +132,13 @@ export class MobiFlightClient extends EventEmitter<{ value: [rpn: string, value:
     this.t.writeString(this.areas.command, DUMMY);
   }
 
+  /** Stops the sync timer and drops every listener (the owner is tearing the connection down). */
+  dispose(): void {
+    this.clearSyncTimer();
+    this.areas = null;
+    this.removeAllListeners();
+  }
+
   // ---- internals ----
 
   private sendHandshake(): void {
@@ -113,12 +152,18 @@ export class MobiFlightClient extends EventEmitter<{ value: [rpn: string, value:
     const resolve = this.resolveConnect;
     this.resolveConnect = null;
     void (async () => {
-      const command = await this.t.createArea(`${this.clientName}.Command`, MF_MESSAGE_SIZE);
-      const response = await this.t.createArea(`${this.clientName}.Response`, MF_MESSAGE_SIZE);
-      const lvars = await this.t.createArea(`${this.clientName}.LVars`, MF_LVARS_AREA_SIZE);
-      this.t.onString(response, r => this.onClientResponse(r));
-      this.t.onFloat(lvars, (i, v) => this.onFloat(i, v));
-      this.areas = { command, response, lvars };
+      if (!this.clientAreas) {
+        const command = await this.t.createArea(`${this.clientName}.Command`, MF_MESSAGE_SIZE);
+        const response = await this.t.createArea(`${this.clientName}.Response`, MF_MESSAGE_SIZE);
+        const lvars = await this.t.createArea(`${this.clientName}.LVars`, MF_LVARS_AREA_SIZE);
+        this.t.onString(response, r => this.onClientResponse(r));
+        this.t.onFloat(lvars, (i, v) => this.onFloat(i, v));
+        this.clientAreas = { command, response, lvars };
+      }
+      this.areas = this.clientAreas;
+      this.connecting = null;
+      this.pendingSyncs = 0;
+      this.syncFailures = 0;
       this.sync();
       this.emit('ready');
       resolve();
@@ -136,12 +181,45 @@ export class MobiFlightClient extends EventEmitter<{ value: [rpn: string, value:
     this.t.writeString(a.command, 'MF.SimVars.Clear');
     for (const r of this.rpns) this.t.writeString(a.command, `MF.SimVars.Add.${r}`);
     this.t.writeString(a.command, 'MF.Ping');
+    this.armSyncTimer();
+  }
+
+  /** (Re)starts the Pong deadline for the newest outstanding sync. */
+  private armSyncTimer(): void {
+    if (this.syncTimer) clearTimeout(this.syncTimer);
+    this.syncTimer = setTimeout(() => this.onSyncTimeout(), this.syncTimeoutMs);
+    this.syncTimer.unref?.();
+  }
+
+  private clearSyncTimer(): void {
+    if (this.syncTimer) clearTimeout(this.syncTimer);
+    this.syncTimer = null;
+  }
+
+  private onSyncTimeout(): void {
+    this.syncTimer = null;
+    if (!this.areas || this.pendingSyncs === 0) return;
+    this.syncFailures++;
+    this.emit('stale');
+    // Abandon the outstanding Pongs: a late one releases values at most one batch early, and those values
+    // were still read from the sim for the same rpn list (setWatched always re-syncs the full list).
+    this.pendingSyncs = 0;
+    if (this.syncFailures > this.maxSyncRetries) {
+      console.warn(`MobiFlight: no Pong after ${this.syncFailures} syncs; treating the module as not ready`);
+      this.areas = null;
+      this.emit('lost');
+      return;
+    }
+    console.warn('MobiFlight: sync Pong timed out; re-sending the watch list');
+    this.sync();
   }
 
   private onClientResponse(s: string): void {
-    if (s !== 'MF.Pong' || this.pendingSyncs === 0) return;
+    if (s !== 'MF.Pong' || this.pendingSyncs === 0 || !this.areas) return;
     this.pendingSyncs--;
     if (this.pendingSyncs > 0) return;
+    this.clearSyncTimer();
+    this.syncFailures = 0;
     // Clear zeroed the area and each Add wrote its value; CHANGED-only delivery means an unchanged
     // slot is still what we last saw (or zero), so the mirror now holds every watched value.
     this.rpns.forEach((r, i) => this.emit('value', r, clean(this.area[i] ?? 0)));
@@ -149,6 +227,6 @@ export class MobiFlightClient extends EventEmitter<{ value: [rpn: string, value:
 
   private onFloat(i: number, v: number): void {
     this.area[i] = v;
-    if (this.pendingSyncs === 0 && i < this.rpns.length) this.emit('value', this.rpns[i]!, clean(v));
+    if (this.areas && this.pendingSyncs === 0 && i < this.rpns.length) this.emit('value', this.rpns[i]!, clean(v));
   }
 }

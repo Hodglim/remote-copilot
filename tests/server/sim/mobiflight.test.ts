@@ -1,43 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { MobiFlightClient, type ClientDataTransport } from '../../../src/server/sim/mobiflight';
-
-class FakeTransport implements ClientDataTransport {
-  private readonly ids = new Map<string, number>();
-  private readonly names = new Map<number, string>();
-  readonly sizes = new Map<string, number>();
-  readonly writes: { area: string; s: string }[] = [];
-  readonly floatCounts = new Map<string, number>();
-  private readonly stringCbs = new Map<number, ((s: string) => void)[]>();
-  private readonly floatCbs = new Map<number, ((i: number, v: number) => void)[]>();
-
-  createArea(name: string, size: number): Promise<number> {
-    let id = this.ids.get(name);
-    if (id === undefined) {
-      id = this.ids.size + 10;
-      this.ids.set(name, id); this.names.set(id, name); this.sizes.set(name, size);
-    }
-    return Promise.resolve(id);
-  }
-  writeString(areaId: number, s: string): void { this.writes.push({ area: this.names.get(areaId)!, s }); }
-  onString(areaId: number, cb: (s: string) => void): void {
-    this.stringCbs.set(areaId, [...(this.stringCbs.get(areaId) ?? []), cb]);
-  }
-  defineFloats(areaId: number, count: number): void { this.floatCounts.set(this.names.get(areaId)!, count); }
-  onFloat(areaId: number, cb: (index: number, value: number) => void): void {
-    this.floatCbs.set(areaId, [...(this.floatCbs.get(areaId) ?? []), cb]);
-  }
-
-  // test helpers
-  written(area: string): string[] { return this.writes.filter(w => w.area === area).map(w => w.s); }
-  respond(area: string, s: string): void {
-    const id = this.ids.get(area);
-    if (id !== undefined) for (const cb of this.stringCbs.get(id) ?? []) cb(s);
-  }
-  float(area: string, i: number, v: number): void {
-    const id = this.ids.get(area);
-    if (id !== undefined) for (const cb of this.floatCbs.get(id) ?? []) cb(i, v);
-  }
-}
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { MobiFlightClient } from '../../../src/server/sim/mobiflight';
+import { FakeTransport } from './fakeTransport';
 
 const flush = () => new Promise<void>(r => setImmediate(r));
 const CMD = 'RemoteCopilot.Command';
@@ -177,5 +140,78 @@ describe('MobiFlightClient', () => {
     await p;
     expect(t.written(CMD)).toEqual(['MF.SimVars.Clear', 'MF.SimVars.Add.(L:A)', 'MF.SimVars.Add.(L:B)', 'MF.Ping']);
     expect(t.floatCounts.get(LVARS)).toBe(2);
+  });
+
+  describe('sync timeout (lost Pong)', () => {
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('re-sends the sync batch when Pong does not arrive, and values flow after the resync Pong', async () => {
+      const t = new FakeTransport();
+      const mf = new MobiFlightClient(t, 'RemoteCopilot', { syncTimeoutMs: 3000 });
+      await ready(t, mf);
+      t.respond(RESP, 'MF.Pong'); // initial (empty) sync done
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const values: [string, number][] = [];
+      let stale = 0;
+      mf.on('value', (r, v) => values.push([r, v]));
+      mf.on('stale', () => { stale++; });
+      mf.setWatched(['(L:A)']);
+      t.writes.length = 0;
+      vi.advanceTimersByTime(2999);
+      expect(t.written(CMD)).toEqual([]);
+      expect(stale).toBe(0);
+      vi.advanceTimersByTime(1); // Pong lost
+      expect(stale).toBe(1);
+      expect(t.written(CMD)).toEqual(['MF.SimVars.Clear', 'MF.SimVars.Add.(L:A)', 'MF.Ping']);
+      t.float(LVARS, 0, 5);
+      expect(values).toEqual([]); // still withheld until the resync is fenced
+      t.respond(RESP, 'MF.Pong');
+      expect(values).toEqual([['(L:A)', 5]]);
+      t.float(LVARS, 0, 6);
+      expect(values).toEqual([['(L:A)', 5], ['(L:A)', 6]]);
+      vi.advanceTimersByTime(10_000); // answered: no further resync
+      expect(t.written(CMD)).toEqual(['MF.SimVars.Clear', 'MF.SimVars.Add.(L:A)', 'MF.Ping']);
+      expect(mf.isReady).toBe(true);
+    });
+
+    it('after repeated failures becomes not ready (lost) and recovers via a fresh handshake', async () => {
+      const t = new FakeTransport();
+      const mf = new MobiFlightClient(t, 'RemoteCopilot', { syncTimeoutMs: 3000, maxSyncRetries: 2 });
+      mf.setWatched(['(L:A)']);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); // before ready(): the first sync arms the timer
+      await ready(t, mf);
+      let lost = 0; let stale = 0;
+      mf.on('lost', () => { lost++; });
+      mf.on('stale', () => { stale++; });
+      vi.advanceTimersByTime(3000); // retry 1
+      vi.advanceTimersByTime(3000); // retry 2
+      expect(lost).toBe(0);
+      expect(mf.isReady).toBe(true);
+      t.writes.length = 0;
+      vi.advanceTimersByTime(3000); // give up
+      expect(lost).toBe(1);
+      expect(stale).toBe(3);
+      expect(mf.isReady).toBe(false);
+      expect(t.written(CMD)).toEqual([]); // no further resync once lost
+      expect(() => mf.execute('1 (>L:A)')).toThrow();
+      vi.advanceTimersByTime(30_000);
+      expect(lost).toBe(1);
+      // re-handshake
+      vi.useRealTimers();
+      const values: [string, number][] = [];
+      mf.on('value', (r, v) => values.push([r, v]));
+      const p = mf.connect();
+      await flush();
+      expect(t.written('MobiFlight.Command')).toEqual(['MF.DummyCmd', 'MF.Clients.Add.RemoteCopilot']);
+      t.respond('MobiFlight.Response', 'MF.Clients.Add.RemoteCopilot.Finished');
+      await p;
+      expect(mf.isReady).toBe(true);
+      expect(t.written(CMD)).toEqual(['MF.SimVars.Clear', 'MF.SimVars.Add.(L:A)', 'MF.Ping']);
+      expect(t.stringHandlerCount(RESP)).toBe(1); // client channels are subscribed once only
+      expect(t.stringHandlerCount('MobiFlight.Response')).toBe(1);
+      t.float(LVARS, 0, 1);
+      t.respond(RESP, 'MF.Pong');
+      expect(values).toEqual([['(L:A)', 1]]);
+    });
   });
 });

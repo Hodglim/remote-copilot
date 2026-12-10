@@ -237,6 +237,32 @@ describe('ControlEngine', () => {
     expect(engine.valueOf('gear')).toBe('UP');
   });
 
+  it("'unknown' from the sim makes reading controls unknown until a fresh value arrives", async () => {
+    const { sim, engine, changed } = setup();
+    await sim.execute('3 (>L:MOCK_FLAPS)');
+    expect(engine.valueOf('flaps')).toBe('3');
+    changed.mockClear();
+    sim.emit('unknown', ['(L:MOCK_FLAPS)', '(L:MOCK_GEAR)']);
+    expect(engine.valueOf('flaps')).toBeNull();
+    expect(engine.valueOf('gear')).toBeNull();
+    expect(engine.valueOf('beacon')).toBe('OFF'); // not in the list: untouched
+    expect(changed).toHaveBeenCalled();
+    // A same-aircraft reload must not resurrect the stale raw value.
+    sim.emit('aircraft', 'Mock A380');
+    expect(engine.valueOf('flaps')).toBeNull();
+    sim.emit('value', '(L:MOCK_FLAPS)', 2);
+    expect(engine.valueOf('flaps')).toBe('2');
+  });
+
+  it("'unknown' keeps a pending command pending (value unknown) and it still confirms", () => {
+    const { sim, engine } = setup({ writeDelayMs: 100 });
+    expect(engine.command('flaps', '2')).toEqual({ ok: true });
+    sim.emit('unknown', ['(L:MOCK_FLAPS)']);
+    expect(engine.states().flaps).toEqual({ id: 'flaps', value: null, status: 'pending', target: '2' });
+    vi.advanceTimersByTime(100);
+    expect(engine.states().flaps).toEqual({ id: 'flaps', value: '2', status: 'idle' });
+  });
+
   it('setMaps re-derives defs for the current aircraft and emits changed', () => {
     const { engine, changed } = setup();
     const m = structuredClone(maps);

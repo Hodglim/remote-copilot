@@ -12,7 +12,7 @@ import {
   type RecvSimObjectData,
 } from 'node-simconnect';
 import type { Telemetry } from '../../shared/types';
-import { MF_MESSAGE_SIZE, MobiFlightClient, type ClientDataTransport } from './mobiflight';
+import { MF_MESSAGE_SIZE, MobiFlightClient, type ClientDataTransport, type MobiFlightOptions } from './mobiflight';
 import type { SimEvents, SimSource } from './simSource';
 
 const APP_NAME = 'RemoteCopilot';
@@ -277,26 +277,39 @@ export class SimConnectSim extends EventEmitter<SimEvents> implements SimSource 
     this.startMobiFlight(transport, gen);
   }
 
-  private startMobiFlight(transport: ClientDataTransport, gen: number): void {
-    const mf = new MobiFlightClient(transport, APP_NAME);
+  private startMobiFlight(transport: ClientDataTransport, gen: number, opts?: MobiFlightOptions): void {
+    const mf = new MobiFlightClient(transport, APP_NAME, opts);
     this.mf = mf;
+    let warned = false;
     mf.on('value', (rpn, v) => this.onMfValue(rpn, v));
-    mf.on('ready', () => console.log('MobiFlight WASM module connected'));
+    mf.on('ready', () => { warned = false; console.log('MobiFlight WASM module connected'); });
+    // Lost sync fence: what we showed is no longer a sim readback → unknown until MobiFlight re-fences.
+    mf.on('stale', () => this.forgetValues());
+    mf.on('lost', () => this.forgetValues()); // the interval below re-handshakes
     mf.setWatched([...this.watched]);
     mf.connect().catch((e: unknown) => console.warn(`MobiFlight connect failed: ${errMsg(e)}`));
-    let warned = false;
+    // Runs for the whole connection: (re)sends the handshake whenever the client isn't ready — the module
+    // loaded after us, or MobiFlight gave up after repeated lost Pongs.
     this.mfTimer = setInterval(() => {
-      if (gen !== this.gen || mf.isReady) {
+      if (gen !== this.gen) {
         if (this.mfTimer) clearInterval(this.mfTimer);
         this.mfTimer = null;
         return;
       }
+      if (mf.isReady) return;
       if (!warned) {
         console.warn('MobiFlight WASM module not responding — is it installed in Community?');
         warned = true;
       }
-      void mf.connect(); // re-send the handshake in case the module loaded after us
+      mf.connect().catch((e: unknown) => console.warn(`MobiFlight connect failed: ${errMsg(e)}`));
     }, MF_TIMEOUT_MS);
+  }
+
+  /** Drops every cached readback and tells consumers those values are unknown. */
+  private forgetValues(): void {
+    const rpns = [...this.last.keys()];
+    this.last.clear();
+    if (this.connected && rpns.length > 0) this.emit('unknown', rpns);
   }
 
   private requestTitle(): void {
@@ -350,7 +363,7 @@ export class SimConnectSim extends EventEmitter<SimEvents> implements SimSource 
   private teardown(): void {
     if (this.mfTimer) clearInterval(this.mfTimer);
     this.mfTimer = null;
-    this.mf?.removeAllListeners();
+    this.mf?.dispose();
     this.mf = null;
     const h = this.handle;
     this.handle = null;
