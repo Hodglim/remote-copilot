@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from 'preact';
 import { ControlsPanel } from '../../src/web/components/ControlsPanel';
 import type { AppState, ControlDef, ControlState } from '../../src/shared/types';
@@ -19,16 +19,42 @@ const lever: ControlDef = {
   capability: 'full', verified: false,
 };
 
-function mount(states: Record<string, ControlState>, live = true) {
+function remount(el: HTMLElement, states: Record<string, ControlState>, live = true) {
   const state: AppState = {
     sim: 'connected', aircraft: { title: 'A380', mapId: 'x' }, telemetry: null,
     controls: { defs: [lever, indicator], states }, checklists: { activeId: null, lists: [] },
     route: { route: null, error: null, loading: false }, clients: 1,
   };
-  const el = document.createElement('div');
   render(<ControlsPanel state={state} live={live} send={() => {}} lastError={null} />, el);
   return el;
 }
+function mount(states: Record<string, ControlState>, live = true) {
+  return remount(document.createElement('div'), states, live);
+}
+
+describe('ControlsPanel unknown badge debounce', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('does not flash "State unknown" for a brief in-between value, but never lights a position', async () => {
+    vi.useFakeTimers();
+    const el = mount({ gear: { id: 'gear', value: null, status: 'idle' } });
+    const card = () => el.querySelector('[data-control="gear"]')!;
+    expect(card().querySelector('.badge-unknown')).toBeNull();
+    expect(card().querySelectorAll('button.active').length).toBe(0);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(card().querySelector('.badge-unknown')).not.toBeNull();
+  });
+
+  it('a value that resolves quickly never shows the badge', async () => {
+    vi.useFakeTimers();
+    const el = mount({ gear: { id: 'gear', value: null, status: 'idle' } });
+    await vi.advanceTimersByTimeAsync(300);
+    remount(el, { gear: { id: 'gear', value: 'UP', status: 'idle' } });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(el.querySelector('[data-control="gear"] .badge-unknown')).toBeNull();
+    expect(el.querySelector('[data-control="gear"] button.active')!.textContent).toBe('UP');
+  });
+});
 
 describe('ControlsPanel readouts', () => {
   it('renders an indicator as a single current-value readout, not option lamps or buttons', () => {

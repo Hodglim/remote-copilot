@@ -93,7 +93,7 @@ describe('inibuilds-a380.yaml', () => {
   });
 
   it('controls confirmed working in the cockpit are marked verified', () => {
-    for (const id of ['gear', 'gear_actual', 'flaps', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights']) {
+    for (const id of ['gear', 'gear_actual', 'flaps', 'spoilers', 'spoilers_arm', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights']) {
       expect(real.controls.find(c => c.id === id)!.verified, id).toBe(true);
     }
   });

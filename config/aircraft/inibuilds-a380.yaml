@@ -76,8 +76,8 @@ controls:
       - { value: "2", label: "2", raw: [0.41, 0.56], set: "7972 (>K:SPOILERS_SET)" }
       - { value: "3", label: "3", raw: [0.64, 0.80], set: "11787 (>K:SPOILERS_SET)" }
       - { value: "FULL", label: "FULL", raw: [0.92, 1], set: "16383 (>K:SPOILERS_SET)" }
-    verified: false
-    notes: "Read (L:INI_SPOILERS_HANDLE_POSITION) measured in cockpit 2026-12-10. Writes are standard K:SPOILERS_SET scaled to each detent (0-16383) - untested; the K-event scale may not line up with the iniBuilds lever, in which case positions will show 'Didn't take' and need retuning. Position names are placeholders (RET/1/2/3/FULL)."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). Read (L:INI_SPOILERS_HANDLE_POSITION) measured in cockpit 2026-12-10. Writes are standard K:SPOILERS_SET scaled to each detent (0-16383) - untested; the K-event scale may not line up with the iniBuilds lever, in which case positions will show 'Didn't take' and need retuning. Position names are placeholders (RET/1/2/3/FULL)."
   - id: spoilers_arm
     label: Ground spoilers
     group: Gear & Flaps
@@ -86,8 +86,8 @@ controls:
     positions:
       - { value: "DISARMED", label: "DISARMED", raw: 0, set: "0 (>K:SPOILERS_ARM_SET)" }
       - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>K:SPOILERS_ARM_SET)" }
-    verified: false
-    notes: "Arming is independent of the lever on the A380. Read (L:INI_SPOILERS_ARMED) measured 2026-12-10 (1 armed / 0 not). K:SPOILERS_ARM_SET was seen to arm/disarm in the sim during the first test; confirm both ways with the new readback."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10 (both ways, dashboard follows cockpit). Arming is independent of the lever on the A380. Read (L:INI_SPOILERS_ARMED) measured 2026-12-10 (1 armed / 0 not). K:SPOILERS_ARM_SET was seen to arm/disarm in the sim during the first test; confirm both ways with the new readback."
   - id: autobrake
     label: Auto brake
     group: Gear & Flaps
