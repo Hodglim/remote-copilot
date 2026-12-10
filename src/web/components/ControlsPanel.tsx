@@ -29,7 +29,7 @@ function Control({ v, kind, send }: { v: ControlView; kind: string; send: (m: Cl
               type="button"
               class={cls}
               disabled={!p.clickable}
-              aria-pressed={p.active}
+              aria-pressed={v.known ? p.active : undefined}
               onClick={() => send({ type: 'setControl', id: v.id, value: p.value })}
             >{p.label}</button>
           );

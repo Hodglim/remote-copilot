@@ -45,4 +45,19 @@ describe('controlView', () => {
     expect(v.positions.map((p) => p.clickable)).toEqual([false, true]);
     expect(v.unverified).toBe(true);
   });
+  it('disconnected shows no active position and unknown badge', () => {
+    const v = controlView(def(), st({ value: 'UP' }), false);
+    expect(active(v)).toEqual([]);
+    expect(v.badge).toBe('unknown');
+    expect(v.known).toBe(false);
+  });
+  it('readOnly capability renders as indicator, not clickable', () => {
+    const v = controlView(def({ capability: 'readOnly' }), st(), true);
+    expect(v.indicator).toBe(true);
+    expect(v.positions.every((p) => !p.clickable)).toBe(true);
+    expect(active(v)).toEqual(['UP']);
+  });
+  it('write-only is not known (no aria-pressed)', () => {
+    expect(controlView(def({ capability: 'writeOnly' }), st(), true).known).toBe(false);
+  });
 });
