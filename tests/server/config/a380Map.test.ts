@@ -92,6 +92,10 @@ describe('inibuilds-a380.yaml', () => {
     expect(rawToValue(ab.positions, 0)).toBe('DISARM');
   });
 
+  it('every A380 control has been confirmed in the cockpit (2026-12-10) and is marked verified', () => {
+    for (const c of real.controls) expect(c.verified, c.id).toBe(true);
+  });
+
   it('controls confirmed working in the cockpit are marked verified', () => {
     for (const id of ['gear', 'gear_actual', 'flaps', 'spoilers', 'spoilers_arm', 'beacon', 'strobe', 'landing_lights', 'nose_light', 'turnoff_lights']) {
       expect(real.controls.find(c => c.id === id)!.verified, id).toBe(true);

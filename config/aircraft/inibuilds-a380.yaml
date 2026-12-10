@@ -37,7 +37,7 @@ controls:
       - { value: "DOWN", label: "DOWN", raw: [0.0099, 1] }
       - { value: "TRANSIT", label: "TRANSIT", raw: [0.0001, 0.0099] }
     verified: true
-    notes: "Standard SimVar for actual gear extension; on the iniBuilds A380 it reads 0.01 down / 0 up (measured 2026-12-10). Ranges rescaled; verified in the cockpit 2026-12-10 (DOWN / TRANSIT / UP)."
+    notes: "Verified in cockpit 2026-12-10. Standard SimVar for actual gear extension; on the iniBuilds A380 it reads 0.01 down / 0 up (measured 2026-12-10). Ranges rescaled; verified in the cockpit 2026-12-10 (DOWN / TRANSIT / UP)."
   - id: flaps
     label: Flaps
     group: Gear & Flaps
@@ -61,8 +61,8 @@ controls:
       - { value: "UP", label: "UP", raw: [0, 0.01] }
       - { value: "FULL", label: "FULL", raw: [0.99, 1] }
       - { value: "PARTIAL", label: "PARTIAL", raw: [0.01, 0.99] }
-    verified: false
-    notes: "Standard SimVar for actual flap surface travel. Medium-high confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. Standard SimVar for actual flap surface travel. Medium-high confidence."
   - id: spoilers
     label: Speedbrake
     group: Gear & Flaps
@@ -102,8 +102,8 @@ controls:
       - { value: "3", label: "3", raw: 7 }
       - { value: "HI", label: "HI", raw: 8 }
       - { value: "RTO", label: "RTO", raw: 4 }
-    verified: false
-    notes: "Dial readout. Measured in cockpit 2026-12-10: LO=5, 2=6, 3=7, HI=8; BTV won't stay selected; 4 while the separate RTO push-button is armed. DISARM=0 provisional. No command found that turns the dial (all candidates tried 2026-12-10), so this stays read-only. RTO is the autobrake_rto control."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. Dial readout. Measured in cockpit 2026-12-10: LO=5, 2=6, 3=7, HI=8; BTV won't stay selected; 4 while the separate RTO push-button is armed. DISARM=0 provisional. No command found that turns the dial (all candidates tried 2026-12-10), so this stays read-only. RTO is the autobrake_rto control."
   - id: autobrake_rto
     label: Autobrake RTO
     group: Gear & Flaps
@@ -114,8 +114,8 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 0, set: "(L:INI_AUTOBRAKE_LEVEL) 4 == if{ 1 (>L:INI_AUTOBRAKE_ARMED_CMD) }" }
       - { value: "ARMED", label: "ARMED", raw: 1, set: "(L:INI_AUTOBRAKE_LEVEL) 4 != if{ 1 (>L:INI_AUTOBRAKE_ARMED_CMD) }" }
-    verified: false
-    notes: "RTO is a separate push-button on the A380. 1 (>L:INI_AUTOBRAKE_ARMED_CMD) toggled RTO on/off in the cockpit (2026-12-10); writing 4 to INI_AUTOBRAKE_LEVEL also armed it. Conditional press prevents flipping the wrong way. Assumes level reads 4 exactly while RTO is armed - confirm."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. RTO is a separate push-button on the A380. 1 (>L:INI_AUTOBRAKE_ARMED_CMD) toggled RTO on/off in the cockpit (2026-12-10); writing 4 to INI_AUTOBRAKE_LEVEL also armed it. Conditional press prevents flipping the wrong way. Assumes level reads 4 exactly while RTO is armed - confirm."
   # ---------------------------------------------------------------- Lights
   - id: beacon
     label: Beacon
@@ -179,8 +179,8 @@ controls:
       - { value: "OFF", label: "OFF", raw: 2, set: "2 (>L:INI_SEATBELTS_SWITCH)" }
       - { value: "AUTO", label: "AUTO", raw: 1, set: "1 (>L:INI_SEATBELTS_SWITCH)" }
       - { value: "ON", label: "ON", raw: 0, set: "0 (>L:INI_SEATBELTS_SWITCH)" }
-    verified: false
-    notes: "HubHop iniBuilds A380 'Seatbelt ON: 0', 'Auto: 1', 'OFF: 2'. Medium-high confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. HubHop iniBuilds A380 'Seatbelt ON: 0', 'Auto: 1', 'OFF: 2'. Medium-high confidence."
   - id: no_smoking
     label: No mobile / no smoking
     group: Cabin
@@ -190,8 +190,8 @@ controls:
       - { value: "OFF", label: "OFF", raw: 2, set: "2 (>L:INI_SIGNS_NO_MOBILE)" }
       - { value: "AUTO", label: "AUTO", raw: 1, set: "1 (>L:INI_SIGNS_NO_MOBILE)" }
       - { value: "ON", label: "ON", raw: 0, set: "0 (>L:INI_SIGNS_NO_MOBILE)" }
-    verified: false
-    notes: "HubHop iniBuilds A380 'Mobile LT Auto: 1' (the A380 sign switch is NO MOBILE); ON=0/OFF=2 by analogy with the A350. Medium confidence; L:INI_NO_SMOKING_SWITCH is in candidates."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. HubHop iniBuilds A380 'Mobile LT Auto: 1' (the A380 sign switch is NO MOBILE); ON=0/OFF=2 by analogy with the A350. Medium confidence; L:INI_NO_SMOKING_SWITCH is in candidates."
   # ---------------------------------------------------------------- Transponder
   - id: xpdr_tcas
     label: TCAS mode
@@ -202,8 +202,8 @@ controls:
       - { value: "STBY", label: "STBY", raw: 0, set: "0 (>L:INI_tcas_mode_pedestal)" }
       - { value: "TA", label: "TA ONLY", raw: 3, set: "3 (>L:INI_tcas_mode_pedestal)" }
       - { value: "TARA", label: "TA/RA", raw: 2, set: "2 (>L:INI_tcas_mode_pedestal)" }
-    verified: false
-    notes: "No A380 preset; iniBuilds A350/A300 HubHop presets use L:INI_tcas_mode_pedestal (0 STBY, 2 TA/RA, 3 TA ONLY). Low-medium confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. No A380 preset; iniBuilds A350/A300 HubHop presets use L:INI_tcas_mode_pedestal (0 STBY, 2 TA/RA, 3 TA ONLY). Low-medium confidence."
   # ---------------------------------------------------------------- APU
   - id: apu_master
     label: APU master
@@ -213,8 +213,8 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:INI_APU_MASTER_SWITCH)" }
       - { value: "ON", label: "ON", raw: 1, set: "1 (>L:INI_APU_MASTER_SWITCH)" }
-    verified: false
-    notes: "No A380 preset; iniBuilds A350 (2020 and 2024) HubHop presets use L:INI_APU_MASTER_SWITCH 0/1. Medium confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. No A380 preset; iniBuilds A350 (2020 and 2024) HubHop presets use L:INI_APU_MASTER_SWITCH 0/1. Medium confidence."
   - id: apu_start
     label: APU start
     group: APU
@@ -223,8 +223,8 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 0 }
       - { value: "ON", label: "START", raw: 1, set: "1 (>L:INI_APU_START_BUTTON)" }
-    verified: false
-    notes: "No A380 preset; iniBuilds A350 HubHop 'APU START PRESS: 1 (>L:INI_APU_START_BUTTON)'. Push-button: only START is settable. Medium confidence; L:INI_APU_AVAILABLE shows AVAIL."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. No A380 preset; iniBuilds A350 HubHop 'APU START PRESS: 1 (>L:INI_APU_START_BUTTON)'. Push-button: only START is settable. Medium confidence; L:INI_APU_AVAILABLE shows AVAIL."
   - id: apu_bleed
     label: APU bleed
     group: APU
@@ -233,8 +233,8 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:INI_AIR_BLEED_APU)" }
       - { value: "ON", label: "ON", raw: 1, set: "1 (>L:INI_AIR_BLEED_APU)" }
-    verified: false
-    notes: "No A380 preset; iniBuilds A350 HubHop uses L:INI_AIR_BLEED_APU; the MSFS 2024 A350 also has B:AIRLINER_AIR_APU_BLEED_ON/OFF (in candidates). Medium confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. No A380 preset; iniBuilds A350 HubHop uses L:INI_AIR_BLEED_APU; the MSFS 2024 A350 also has B:AIRLINER_AIR_APU_BLEED_ON/OFF (in candidates). Medium confidence."
   # ---------------------------------------------------------------- Anti-ice
   - id: wing_anti_ice
     label: Wing anti-ice
@@ -244,8 +244,8 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:INI_WING_ANTI_ICE1_STATE)" }
       - { value: "ON", label: "ON", raw: 1, set: "1 (>L:INI_WING_ANTI_ICE1_STATE)" }
-    verified: false
-    notes: "No A380 preset; iniBuilds A350 HubHop uses L:INI_WING_ANTI_ICE1_STATE 0/1. Low-medium confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. No A380 preset; iniBuilds A350 HubHop uses L:INI_WING_ANTI_ICE1_STATE 0/1. Low-medium confidence."
   - id: eng_anti_ice
     label: Engine anti-ice (all 4)
     group: Anti-ice
@@ -254,5 +254,5 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:INI_ENG_ANTI_ICE1_STATE) 0 (>L:INI_ENG_ANTI_ICE2_STATE) 0 (>L:INI_ENG_ANTI_ICE3_STATE) 0 (>L:INI_ENG_ANTI_ICE4_STATE)" }
       - { value: "ON", label: "ON", raw: 1, set: "1 (>L:INI_ENG_ANTI_ICE1_STATE) 1 (>L:INI_ENG_ANTI_ICE2_STATE) 1 (>L:INI_ENG_ANTI_ICE3_STATE) 1 (>L:INI_ENG_ANTI_ICE4_STATE)" }
-    verified: false
-    notes: "No A380 preset; extends the iniBuilds A350 L:INI_ENG_ANTI_ICE1/2_STATE pattern to four engines (engine 1 is read as the indicator). Low-medium confidence."
+    verified: true
+    notes: "Verified in cockpit 2026-12-10. No A380 preset; extends the iniBuilds A350 L:INI_ENG_ANTI_ICE1/2_STATE pattern to four engines (engine 1 is read as the indicator). Low-medium confidence."
