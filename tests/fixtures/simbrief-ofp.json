@@ -1,0 +1,18 @@
+{
+  "fetch": { "userid": "123456", "static_id": "", "status": "Success", "time": "0.0123" },
+  "general": { "icao_airline": "BAW", "flight_number": "107", "initial_altitude": "36000" },
+  "origin": { "icao_code": "EGLL", "iata_code": "LHR", "pos_lat": "51.477500", "pos_long": "-0.461389", "plan_rwy": "27R" },
+  "destination": { "icao_code": "OMDB", "iata_code": "DXB", "pos_lat": "25.252800", "pos_long": "55.364400", "plan_rwy": "12L" },
+  "navlog": {
+    "fix": [
+      { "ident": "EGLL", "name": "London Heathrow", "type": "apt", "via_airway": "DCT", "pos_lat": "51.477500", "pos_long": "-0.461389" },
+      { "ident": "MODMI", "name": "MODMI", "type": "wpt", "via_airway": "SID", "pos_lat": "51.386111", "pos_long": "-0.099167" },
+      { "ident": "LAM", "name": "LAMBOURNE", "type": "vor", "via_airway": "UL620", "pos_lat": "51.646111", "pos_long": "0.151667" },
+      { "ident": "KOK", "name": "KOKSY", "type": "vor", "via_airway": "UN866", "pos_lat": "51.093333", "pos_long": "2.652500" },
+      { "ident": "MOLIX", "name": "MOLIX", "type": "wpt", "via_airway": "UL607", "pos_lat": "46.483333", "pos_long": "10.250000" },
+      { "ident": "TIGER", "name": "TIGER", "type": "wpt", "via_airway": "DCT", "pos_lat": "35.000000", "pos_long": "34.500000" },
+      { "ident": "ULPAS", "name": "ULPAS", "type": "wpt", "via_airway": "STAR", "pos_lat": "25.600000", "pos_long": "54.900000" },
+      { "ident": "OMDB", "name": "Dubai Intl", "type": "apt", "via_airway": "DCT", "pos_lat": "25.252800", "pos_long": "55.364400" }
+    ]
+  }
+}
