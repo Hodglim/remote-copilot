@@ -1,0 +1,103 @@
+# Mock aircraft for MockSim / UI development. L-vars are L:MOCK_<CONTROL_ID_UPPER>; raw values are 0-based position indexes.
+id: mock-a380
+match: ["Mock A380"]
+controls:
+  - id: gear
+    label: Landing gear
+    group: Gear & Flaps
+    kind: toggle
+    read: "(L:MOCK_GEAR)"
+    positions:
+      - { value: "UP", label: "UP", raw: 0, set: "0 (>L:MOCK_GEAR)" }
+      - { value: "DOWN", label: "DOWN", raw: 1, set: "1 (>L:MOCK_GEAR)" }
+  - id: gear_actual
+    label: Gear position
+    group: Gear & Flaps
+    kind: multi
+    display: indicator
+    read: "(L:MOCK_GEAR_ACTUAL)"
+    positions:
+      - { value: "UP", label: "UP", raw: [0,0.01] }
+      - { value: "DOWN", label: "DOWN", raw: [0.99,1] }
+      - { value: "TRANSIT", label: "TRANSIT", raw: [0.01,0.99] }
+  - id: flaps
+    label: Flaps
+    group: Gear & Flaps
+    kind: lever
+    read: "(L:MOCK_FLAPS)"
+    positions:
+      - { value: "0", label: "0", raw: 0, set: "0 (>L:MOCK_FLAPS)" }
+      - { value: "1", label: "1", raw: 1, set: "1 (>L:MOCK_FLAPS)" }
+      - { value: "2", label: "2", raw: 2, set: "2 (>L:MOCK_FLAPS)" }
+      - { value: "3", label: "3", raw: 3, set: "3 (>L:MOCK_FLAPS)" }
+      - { value: "FULL", label: "FULL", raw: 4, set: "4 (>L:MOCK_FLAPS)" }
+  - id: spoilers
+    label: Speedbrake
+    group: Gear & Flaps
+    kind: lever
+    read: "(L:MOCK_SPOILERS)"
+    positions:
+      - { value: "RETRACTED", label: "RETRACTED", raw: 0, set: "0 (>L:MOCK_SPOILERS)" }
+      - { value: "ARMED", label: "ARMED", raw: 1, set: "1 (>L:MOCK_SPOILERS)" }
+      - { value: "FULL", label: "FULL", raw: 2, set: "2 (>L:MOCK_SPOILERS)" }
+  - id: autobrake
+    label: Auto brake
+    group: Gear & Flaps
+    kind: multi
+    read: "(L:MOCK_AUTOBRAKE)"
+    positions:
+      - { value: "DISARM", label: "DISARM", raw: 0, set: "0 (>L:MOCK_AUTOBRAKE)" }
+      - { value: "LO", label: "LO", raw: 1, set: "1 (>L:MOCK_AUTOBRAKE)" }
+      - { value: "2", label: "2", raw: 2, set: "2 (>L:MOCK_AUTOBRAKE)" }
+      - { value: "3", label: "3", raw: 3, set: "3 (>L:MOCK_AUTOBRAKE)" }
+      - { value: "HI", label: "HI", raw: 4, set: "4 (>L:MOCK_AUTOBRAKE)" }
+      - { value: "RTO", label: "RTO", raw: 5, set: "5 (>L:MOCK_AUTOBRAKE)" }
+  - id: beacon
+    label: Beacon
+    group: Lights
+    kind: toggle
+    read: "(L:MOCK_BEACON)"
+    positions:
+      - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:MOCK_BEACON)" }
+      - { value: "ON", label: "ON", raw: 1, set: "1 (>L:MOCK_BEACON)" }
+  - id: strobe
+    label: Strobe
+    group: Lights
+    kind: multi
+    read: "(L:MOCK_STROBE)"
+    positions:
+      - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:MOCK_STROBE)" }
+      - { value: "AUTO", label: "AUTO", raw: 1, set: "1 (>L:MOCK_STROBE)" }
+      - { value: "ON", label: "ON", raw: 2, set: "2 (>L:MOCK_STROBE)" }
+  - id: landing_lights
+    label: Landing lights
+    group: Lights
+    kind: toggle
+    read: "(L:MOCK_LANDING_LIGHTS)"
+    positions:
+      - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:MOCK_LANDING_LIGHTS)" }
+      - { value: "ON", label: "ON", raw: 1, set: "1 (>L:MOCK_LANDING_LIGHTS)" }
+  - id: nose_light
+    label: Nose light
+    group: Lights
+    kind: multi
+    read: "(L:MOCK_NOSE_LIGHT)"
+    positions:
+      - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:MOCK_NOSE_LIGHT)" }
+      - { value: "TAXI", label: "TAXI", raw: 1, set: "1 (>L:MOCK_NOSE_LIGHT)" }
+      - { value: "TO", label: "TO", raw: 2, set: "2 (>L:MOCK_NOSE_LIGHT)" }
+  - id: turnoff_lights
+    label: Runway turnoff
+    group: Lights
+    kind: toggle
+    read: "(L:MOCK_TURNOFF_LIGHTS)"
+    positions:
+      - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:MOCK_TURNOFF_LIGHTS)" }
+      - { value: "ON", label: "ON", raw: 1, set: "1 (>L:MOCK_TURNOFF_LIGHTS)" }
+  - id: seatbelts_mock
+    label: Seatbelts (mock, write-only)
+    group: Cabin
+    kind: toggle
+    positions:
+      - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:MOCK_SEATBELTS_MOCK)" }
+      - { value: "ON", label: "ON", raw: 1, set: "1 (>L:MOCK_SEATBELTS_MOCK)" }
