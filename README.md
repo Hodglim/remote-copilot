@@ -45,7 +45,7 @@ Then open `config\local.yaml` in a text editor and fill it in:
 
 | Setting            | What to put                                                                 |
 |--------------------|-----------------------------------------------------------------------------|
-| `password`         | The password your friend types to log in. Pick a real one - the link is public. |
+| `password`         | The password your friend types to log in. Pick a real one - the link is public. At least 8 characters; the server refuses to start with the example `change-me`. |
 | `sessionSecret`    | Any long random string (mash the keyboard, 40+ characters). Changing it logs everyone out. |
 | `simbriefUsername` | Your SimBrief username (the one in your SimBrief account settings).       |
 | `port`             | Leave at `8080` unless something else uses that port.                      |

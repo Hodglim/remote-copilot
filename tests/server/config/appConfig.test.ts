@@ -18,11 +18,19 @@ describe('loadAppConfig', () => {
     expect(() => loadAppConfig(tmpFile('password: abc\n'))).toThrow(/sessionSecret/);
   });
   it('defaults port to 8080 and simbriefUsername to null', () => {
-    const c = loadAppConfig(tmpFile('password: p\nsessionSecret: s\n'));
-    expect(c).toEqual({ password: 'p', sessionSecret: 's', simbriefUsername: null, port: 8080 });
+    const c = loadAppConfig(tmpFile('password: hunter2-ok\nsessionSecret: s\n'));
+    expect(c).toEqual({ password: 'hunter2-ok', sessionSecret: 's', simbriefUsername: null, port: 8080 });
+  });
+  it('refuses the example password with a pointer to config/local.yaml', () => {
+    expect(() => loadAppConfig(tmpFile('password: change-me\nsessionSecret: s\n'))).toThrow(/change-me/);
+    expect(() => loadAppConfig(tmpFile('password: change-me\nsessionSecret: s\n'))).toThrow(/config\/local\.yaml/);
+  });
+  it('refuses passwords shorter than 8 characters', () => {
+    expect(() => loadAppConfig(tmpFile('password: short12\nsessionSecret: s\n'))).toThrow(/at least 8 characters/);
+    expect(loadAppConfig(tmpFile('password: eight888\nsessionSecret: s\n')).password).toBe('eight888');
   });
   it('reads explicit values', () => {
-    const c = loadAppConfig(tmpFile('password: p\nsessionSecret: s\nsimbriefUsername: bob\nport: 9000\n'));
+    const c = loadAppConfig(tmpFile('password: hunter2-ok\nsessionSecret: s\nsimbriefUsername: bob\nport: 9000\n'));
     expect(c.simbriefUsername).toBe('bob');
     expect(c.port).toBe(9000);
   });
