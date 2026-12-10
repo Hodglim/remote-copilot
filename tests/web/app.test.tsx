@@ -44,3 +44,36 @@ describe('mapping route', () => {
     expect((el.querySelector('button.fire') as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe('PM panels', () => {
+  // jsdom has no ResizeObserver; the map creates one once effects run.
+  (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class { observe() {} disconnect() {} };
+  const pm: AppState = {
+    ...state,
+    cues: [{ seq: 3, at: 0, kind: 'call', text: 'Positive climb', detail: 'Gear UP on PF command' }],
+    briefing: { v1: 140, vr: 145, v2: 150, vapp: null, f: null, s: null, gd: null, minimumsFt: null, transAltFt: 6000, transLevelFt: null },
+    radio: { available: true, verified: false, comActive: 118.7, comStandby: 121.8, squawk: '2000' },
+    readouts: { defs: [{ id: 'fcu_alt', label: 'ALT', format: 'altitude', group: 'FCU', verified: false }], values: { fcu_alt: 35000 } },
+  };
+  const render2 = () => {
+    const el = document.createElement('div');
+    render(<App store={{ state: pm, online: true, lastError: null, mappingValues: {}, send() {}, subscribe: () => () => {} }} />, el);
+    return el;
+  };
+  it('shows the latest cue and the FCU mirror', () => {
+    const el = render2();
+    expect(el.querySelector('.cue-text')?.textContent).toBe('Positive climb');
+    expect(el.querySelector('.fcu-val')?.textContent).toBe('35,000');
+  });
+  it('switches to the briefing and comms tabs', async () => {
+    const el = render2();
+    (el.querySelectorAll('.side-tab')[1] as HTMLButtonElement).click();
+    await new Promise(r => setTimeout(r, 0));
+    expect((el.querySelector('input[aria-label="V1"]') as HTMLInputElement).value).toBe('140');
+    (el.querySelectorAll('.side-tab')[2] as HTMLButtonElement).click();
+    await new Promise(r => setTimeout(r, 0));
+    expect(el.textContent).toContain('118.700');
+    expect(el.textContent).toContain('unverified');
+    expect(el.querySelectorAll('.call-btn').length).toBeGreaterThan(10);
+  });
+});

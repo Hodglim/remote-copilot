@@ -7,7 +7,10 @@ A password-protected web dashboard, served from your PC, that lets a friend fly 
 - your SimBrief route on a live map with the aircraft's position,
 - the PM controls (gear, flaps, speedbrake, autobrake, exterior lights, and more) - two-way: what they
   press moves the switch in your cockpit, and what you move in the cockpit shows up on their screen,
-- the normal checklists, shared between you.
+- the normal checklists, shared between you,
+- **Pilot Monitoring aids** (section 8): callout prompts ("100 knots", "V1", "Positive climb", stable-approach
+  gates, "Minimum"...), flap speed limits, fuel against the SimBrief plan, an FCU mirror, a shared briefing
+  card, a COM1/transponder panel, PF call buttons and cabin announcements.
 
 You keep talking over Google Meet as usual. Your friend installs nothing.
 
@@ -108,6 +111,20 @@ This runs a fake A380 ("Mock A380") that flies your SimBrief route, with control
 real ones. Open http://localhost:5173 (log in with your password). It needs `config\local.yaml` with
 `port: 8080`. Good for showing your friend around before a real flight. Mock mode never touches MSFS.
 
+The mock flies a whole flight: it waits on the runway at your origin (gear down, flaps 2), rolls, takes off,
+climbs to the planned cruise level, does a 3-degree descent and lands at your destination, then starts again.
+So every callout and reminder fires at the right moment. Options (PowerShell - set them, then `npm run dev`):
+
+```
+$env:MOCK_RATE = "10"                                # run the flight 10x faster
+$env:SIMBRIEF_FILE = "tests\fixtures\simbrief-ofp-full.json"   # use a saved flight plan instead of SimBrief
+$env:MOCK_PROFILE = "cruise"                         # the old behaviour: level at FL350, looping the route
+```
+
+Remove them again with `Remove-Item Env:MOCK_RATE` (etc.) or close the terminal. To try the master warning
+/ caution lights in mock mode, open the mapping page and run `1 (>L:MOCK_MASTER_WARNING)` with **Try an RPN**
+(`0` to switch it off).
+
 ## 5. Mapping the A380 controls (do this before relying on the controls)
 
 The file `config\aircraft\inibuilds-a380.yaml` says, for each control, which sim variable to read and
@@ -176,6 +193,11 @@ Restart `npm start` after editing them by hand.
 - **Candidates:** `config\aircraft\inibuilds-a380.candidates.yaml` is just the list of ideas shown on the
   mapping page. Add your own reads/writes there if you find good ones.
 
+- **PM extras in the control map** (optional, all three): `limits.vfe` (flap limit speeds per flaps
+  position, for the flap tile), `readouts` (read-only values: the FCU strip and master warning/caution) and
+  `radio` (COM1 + transponder reads and the commands that set them). See the end of
+  `inibuilds-a380.yaml` - every entry there is a first guess and marked `verified: false` until you check it.
+
 Indentation matters in YAML (use spaces, not tabs). If you break a file, `npm start` stops with a
 message naming the file and the problem.
 
@@ -213,6 +235,80 @@ Run `winget install --id Cloudflare.cloudflared`, close and reopen the terminal,
 
 **Login keeps failing**
 The password is whatever is in `config\local.yaml` (restart `npm start` after changing it).
+
+**No cabin announcements heard**
+They only play on a dashboard with *Play cabin audio on this device* ticked (Comms tab) - it's on by default
+when opened at http://localhost:8080. Browsers block sound until you've clicked the page once, so click
+anywhere after opening it. The voice is your browser's built-in speech (Edge/Chrome on Windows sound best).
+
+**FCU strip or radio shows dashes / 0**
+Those reads are standard MSFS variables that the iniBuilds A380 may not use. See section 8,
+*Checking the readouts and radio*.
+
+## 8. Pilot Monitoring aids
+
+Everything here is shared: both screens show the same prompts and values, and either of you can edit
+the briefing or press a call.
+
+**Callout bar** (the wide strip under the header). Shows what the PM should say or do right now, big and
+coloured for 8 seconds, then dimmed. **Earlier** lists the last dozen. It covers:
+
+- Takeoff: *100 knots*, *V1*, *Rotate* (V1/VR from the briefing), *Positive climb* - with *Gear UP on PF command*
+  if the gear is still down - and *Stop - rejected takeoff* if you abort after 100 kt.
+- Climb: *F speed* / *S speed* flap reminders (if F and S are in the briefing), *Transition altitude - Baro STD*,
+  *Passing 10,000 - Landing lights OFF* (only if they're on), and *1000 to go* towards the FCU altitude
+  (needs the `fcu_alt` readout working).
+- Descent: *Transition level - Baro QNH*, *Passing 10,000 - Landing lights ON* (only if they're off).
+- Approach: stable-approach gates at **1000 ft and 500 ft above ground** - *stable* (green) or *not stable* with
+  the reasons: gear not down, flaps not 3/FULL, sink rate over 1,100 fpm, speed outside VAPP -5/+10, speedbrake out.
+  *100 above* and *Minimum* from the minimums in the briefing. A go-around is spotted and re-arms everything.
+- Landing: *Spoilers* (then reverse green, decel), *70 knots*, and an after-landing reminder listing what's
+  still to do (ground spoilers disarm, flaps up, strobe).
+- PF calls and cabin announcements also show here.
+
+**Monitor strip** (under the callout bar):
+
+- **Flaps** - the limit speed (VFE) for the current flap setting and how far below it you are (amber within
+  10 kt, red if over); when clean, the limit for the next step. Values come from `limits.vfe` in the control
+  map (approximate A380 figures - check them).
+- **Fuel vs plan** - fuel on board against what SimBrief planned for this point of the route, and **EFOB**:
+  the fuel you'll land with if today's difference holds, against reserve + alternate. Amber when more than
+  1.5% of take-off fuel below plan, red when EFOB drops under reserve + alternate. Needs SimBrief's fuel plan
+  and a reasonable match to the route (more than 60 nm off the route shows nothing).
+- **FCU** - selected speed, heading, altitude and V/S, plus AP and A/THR. A small amber **?** means that
+  readout isn't verified yet.
+- **Master warning / caution** - lit and flashing like the real thing, once their L-vars are mapped.
+
+**Briefing tab.** V1/VR/V2, F/S/green dot, VAPP, baro minimums and transition altitude/level. V-speeds
+come from SimBrief's takeoff performance when it made some for your runway; transition values from the
+plan. A field you've typed in is never overwritten by **Reload route**. Below: flight number, runways,
+weights, fuel figures and the METAR/TAF from planning time.
+
+**Comms tab.**
+
+- **Radio** - COM1 active/standby with a swap button, set a standby frequency (e.g. `121.8` or `121.805`),
+  and the squawk. This is normally the PM's job.
+- **PF calls** - big buttons (*Gear up*, *Flaps 1*, *Checklist please*, *Say again*...) that pop up on every
+  screen. Open the dashboard on a tablet or phone next to you and press them instead of shouting over ATC.
+- **Cabin** - announcements (*Arm doors*, *Seats for take-off*, *Prepare for landing*...) play a chime and a
+  read-out voice **on the PC running the sim** (any dashboard with *Play cabin audio on this device* ticked),
+  so your friend can make the PA and you hear it in the cockpit.
+
+### Checking the readouts and radio (iniBuilds A380)
+
+The FCU readouts and radio entries at the end of `config\aircraft\inibuilds-a380.yaml` are standard MSFS
+variables - a first guess, untested on this aircraft. To check one:
+
+1. With the sim running, open the mapping page (section 5) and pick any control. Paste the readout's `read`
+   (e.g. `(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)`) into **Try an RPN** and click **Add as read** - it joins
+   the list of reads with its live value. Turn the FCU knob and watch it. (Don't save that control - you're
+   only borrowing the page to see the value.)
+2. If it follows the cockpit, set `verified: true` on that readout and restart `npm start`.
+3. If it doesn't, look for an `INI_` L-var that does (HubHop lists many) and use that instead.
+
+For the radio: type a standby frequency in the Comms tab and see if the A380's radio panel changes;
+then try the swap and a squawk. Master warning/caution have no standard variable at all - they're
+commented out until you find the iniBuilds L-vars.
 
 ## For developers
 

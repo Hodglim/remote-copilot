@@ -7,17 +7,20 @@ export interface ChecklistPanelProps {
   /** true when sim is connected and online; when false auto dots are neutral. */
   live: boolean;
   send: (m: ClientMsg) => void;
+  /** Rendered inside the side panel's tabs rather than as its own grid area. */
+  embedded?: boolean;
 }
 
-export function ChecklistPanel({ checklists, online, live, send }: ChecklistPanelProps) {
+export function ChecklistPanel({ checklists, online, live, send, embedded }: ChecklistPanelProps) {
+  const outer = embedded ? '' : 'area checklists panel ';
   if (!checklists || checklists.lists.length === 0) {
-    return <section class="area checklists panel placeholder">{checklists ? 'No checklists loaded' : 'Waiting for data…'}</section>;
+    return <section class={`${outer}placeholder`}>{checklists ? 'No checklists loaded' : 'Waiting for data…'}</section>;
   }
   const reset = () => {
     if (window.confirm('Reset all checklists? This clears every tick for both pilots.')) send({ type: 'resetChecklists' });
   };
   return (
-    <section class="area checklists panel checklist-panel">
+    <section class={`${outer}checklist-panel`}>
       <div class="cl-top">
         <h3 class="ctl-group-title">Checklists</h3>
         <button type="button" class="cl-reset" disabled={!online} onClick={reset}>Reset all</button>

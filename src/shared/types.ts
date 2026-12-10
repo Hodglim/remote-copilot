@@ -1,5 +1,12 @@
 export type SimStatus = 'connected' | 'disconnected';
-export interface Telemetry { altFt: number; hdgDeg: number; iasKt: number; vsFpm: number; gsKt: number; lat: number; lon: number; trackDeg: number }
+export interface Telemetry {
+  altFt: number; hdgDeg: number; iasKt: number; vsFpm: number; gsKt: number; lat: number; lon: number; trackDeg: number;
+  /** Height above ground (ft). Optional: older sources and tests don't send it. */
+  aglFt?: number;
+  onGround?: boolean;
+  /** Total fuel on board, kg. */
+  fuelKg?: number;
+}
 export type ControlKind = 'toggle' | 'multi' | 'lever';
 export type Capability = 'full' | 'readOnly' | 'writeOnly';
 /** Interlock: a position may only be selected while another control reads one of `equals`. */
@@ -16,7 +23,49 @@ export interface ChecklistItemView { challenge: string; response: string; ticked
 export interface ChecklistView { id: string; title: string; items: ChecklistItemView[]; complete: boolean }
 export interface ChecklistsState { activeId: string | null; lists: ChecklistView[] }
 export interface Point { ident: string; lat: number; lon: number }
-export interface Route { origin: Point; destination: Point; fixes: Point[]; fetchedAt: string }
+/** Planned fuel on board at a distance along the route (all fuel in kg). */
+export interface FuelPoint { ident: string; lat: number; lon: number; distNm: number; fuelKg: number }
+/** Extra SimBrief OFP data. Every field is optional in the OFP, so every value can be null. Weights/fuel in kg. */
+export interface FlightPlan {
+  callsign: string | null;
+  cruiseAltFt: number | null;
+  originRunway: string | null; destRunway: string | null;
+  originElevFt: number | null; destElevFt: number | null;
+  transAltFt: number | null; transLevelFt: number | null;
+  /** Units the OFP was planned in; the dashboard shows fuel/weights in these. */
+  units: 'kg' | 'lb';
+  weights: { zfw: number | null; tow: number | null; ldw: number | null };
+  fuel: { block: number | null; takeoff: number | null; landing: number | null; reserve: number | null; alternate: number | null };
+  fuelProfile: FuelPoint[];
+  toc: Point | null; tod: Point | null;
+  weather: { originMetar: string | null; destMetar: string | null; originTaf: string | null; destTaf: string | null };
+  /** From the OFP takeoff performance (TLR) section, when SimBrief produced one for the planned runway. */
+  vspeeds: { v1: number | null; vr: number | null; v2: number | null; flaps: string | null } | null;
+}
+export interface Route { origin: Point; destination: Point; fixes: Point[]; fetchedAt: string; plan?: FlightPlan }
+
+/** Shared briefing values: typed in by either pilot, some prefilled from the OFP. */
+export const BRIEFING_FIELDS = ['v1', 'vr', 'v2', 'vapp', 'f', 's', 'gd', 'minimumsFt', 'transAltFt', 'transLevelFt'] as const;
+export type BriefingField = typeof BRIEFING_FIELDS[number];
+export type Briefing = Record<BriefingField, number | null>;
+
+export type CueKind = 'call' | 'action' | 'ok' | 'warn' | 'pf' | 'pa';
+/** A callout prompt, reminder, PF call or cabin announcement, shown on every dashboard. */
+export interface Cue { seq: number; at: number; kind: CueKind; text: string; detail?: string; /** PA id, for the cockpit speaker to play. */ pa?: string; speech?: string }
+
+export type ReadoutFormat = 'speed' | 'heading' | 'altitude' | 'vs' | 'flag' | 'number';
+export interface ReadoutDef { id: string; label: string; format: ReadoutFormat; group: string; verified: boolean; notes?: string; alert?: 'warning' | 'caution' }
+export interface ReadoutsState { defs: ReadoutDef[]; values: Record<string, number | null> }
+
+export interface RadioState {
+  available: boolean; verified: boolean; notes?: string;
+  /** MHz */
+  comActive: number | null; comStandby: number | null;
+  /** Four octal digits, e.g. "7000". */
+  squawk: string | null;
+}
+/** Aircraft limits used by the flap helper (knots, keyed by flaps position value). */
+export interface AircraftLimits { vfe: Record<string, number>; notes?: string }
 export interface RouteState { route: Route | null; error: string | null; loading: boolean }
 /** Used by control, checklist and mapping engines. */
 export type Result = { ok: true } | { ok: false; error: string };
@@ -24,6 +73,12 @@ export interface AppState {
   sim: SimStatus; aircraft: { title: string | null; mapId: string | null };
   telemetry: Telemetry | null;
   /** columns: optional dashboard arrangement, columns of stacked control-group names (from the control map). */
-  controls: { defs: ControlDef[]; states: Record<string, ControlState>; columns?: string[][] };
+  controls: { defs: ControlDef[]; states: Record<string, ControlState>; columns?: string[][]; limits?: AircraftLimits };
   checklists: ChecklistsState; route: RouteState; clients: number;
+  /** Optional so older snapshots/tests stay valid; the server always sends them. */
+  briefing?: Briefing;
+  /** Newest first, at most CUE_HISTORY. */
+  cues?: Cue[];
+  readouts?: ReadoutsState;
+  radio?: RadioState;
 }

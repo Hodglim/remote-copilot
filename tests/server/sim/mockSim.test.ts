@@ -162,3 +162,29 @@ describe('MockSim', () => {
     await sim.stop();
   });
 });
+
+describe('MockSim full profile', () => {
+  const long: Route = {
+    origin: { ident: 'AAA', lat: 51, lon: 0 }, destination: { ident: 'BBB', lat: 51, lon: 3 },
+    fixes: [{ ident: 'F1', lat: 51, lon: 1.5 }], fetchedAt: '2026-01-01T00:00:00Z',
+  };
+  it('holds, rolls, flies to the destination, lands and stops', async () => {
+    const sim = new MockSim({ route: long, profile: 'full', rate: 20, tickMs: 250 });
+    const t: Telemetry[] = [];
+    sim.on('telemetry', (x) => t.push(x));
+    sim.start();
+    await vi.advanceTimersByTimeAsync(4 * 60_000); // 80 sim-minutes: well past landing (~115 nm)
+    expect(t[0]).toMatchObject({ onGround: true, iasKt: 0 });
+    const airborne = t.filter(x => !x.onGround);
+    expect(airborne.length).toBeGreaterThan(0);
+    expect(Math.max(...t.map(x => x.altFt))).toBeGreaterThan(10_000);
+    expect(Math.max(...t.map(x => x.vsFpm))).toBeGreaterThan(2000);
+    expect(Math.min(...t.map(x => x.vsFpm))).toBeLessThan(-500);
+    const touchdown = t.findIndex((x, i) => i > 0 && x.onGround && !t[i - 1]!.onGround);
+    expect(touchdown).toBeGreaterThan(0);
+    const landed = t[touchdown]!;
+    expect(Math.abs(landed.lon - 3)).toBeLessThan(0.05);
+    expect(landed.fuelKg!).toBeLessThan(t[0]!.fuelKg!);
+    await sim.stop();
+  });
+});

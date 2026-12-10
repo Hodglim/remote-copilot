@@ -116,3 +116,28 @@ controls:
     positions:
       - { value: "OFF", label: "OFF", raw: 0, set: "0 (>L:MOCK_SEATBELTS_MOCK)" }
       - { value: "ON", label: "ON", raw: 1, set: "1 (>L:MOCK_SEATBELTS_MOCK)" }
+
+# Flap limit speeds (kt) for the flap helper, keyed by the flaps control's position values.
+limits:
+  vfe: { "1": 263, "2": 220, "3": 196, "FULL": 182 }
+
+# Read-only cockpit readouts. MockSim drives these L-vars from its flight profile.
+# Try the master lights on the mapping page: "1 (>L:MOCK_MASTER_CAUTION)" / "0 (>L:MOCK_MASTER_CAUTION)".
+readouts:
+  - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(L:MOCK_FCU_SPD)", verified: true }
+  - { id: fcu_hdg, label: HDG, group: FCU, format: heading, read: "(L:MOCK_FCU_HDG)", verified: true }
+  - { id: fcu_alt, label: ALT, group: FCU, format: altitude, read: "(L:MOCK_FCU_ALT)", verified: true }
+  - { id: fcu_vs, label: V/S, group: FCU, format: vs, read: "(L:MOCK_FCU_VS)", verified: true }
+  - { id: ap1, label: AP1, group: FCU, format: flag, read: "(L:MOCK_AP1)", verified: true }
+  - { id: athr, label: A/THR, group: FCU, format: flag, read: "(L:MOCK_ATHR)", verified: true }
+  - { id: master_warning, label: MASTER WARN, group: Alerts, format: flag, alert: warning, read: "(L:MOCK_MASTER_WARNING)", verified: true }
+  - { id: master_caution, label: MASTER CAUT, group: Alerts, format: flag, alert: caution, read: "(L:MOCK_MASTER_CAUTION)", verified: true }
+
+radio:
+  comActive: "(L:MOCK_COM_ACTIVE)"
+  comStandby: "(L:MOCK_COM_STBY)"
+  comStandbySet: "{mhz} (>L:MOCK_COM_STBY)"
+  comSwap: "(L:MOCK_COM_ACTIVE) (L:MOCK_COM_STBY) (>L:MOCK_COM_ACTIVE) (>L:MOCK_COM_STBY)"
+  squawk: "(L:MOCK_XPDR)"
+  squawkSet: "{code} (>L:MOCK_XPDR)"
+  verified: true

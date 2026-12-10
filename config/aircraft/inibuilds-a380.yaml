@@ -265,3 +265,39 @@ controls:
       - { value: "ON", label: "ON", raw: 1, set: "1 (>L:INI_ENG_ANTI_ICE1_STATE) 1 (>L:INI_ENG_ANTI_ICE2_STATE) 1 (>L:INI_ENG_ANTI_ICE3_STATE) 1 (>L:INI_ENG_ANTI_ICE4_STATE)" }
     verified: true
     notes: "Verified in cockpit 2026-12-10. No A380 preset; extends the iniBuilds A350 L:INI_ENG_ANTI_ICE1/2_STATE pattern to four engines (engine 1 is read as the indicator). Low-medium confidence."
+
+# ---------------------------------------------------------------- PM monitor (added 2026-12-10, ALL UNVERIFIED)
+# Flap limit speeds (kt) for the flap helper, keyed by the flaps control's position values.
+# Approximate A380 figures - check them against the iniBuilds documentation / your FCOM.
+# "1" uses the slats-only (CONF 1) limit; with 1+F selected on takeoff the real limit is lower (~222 kt).
+limits:
+  vfe: { "1": 263, "2": 220, "3": 196, "FULL": 182 }
+  notes: "Approximate A380 VFE values, not checked against iniBuilds docs."
+
+# Read-only readouts shown in the FCU strip. These are STANDARD MSFS SimVars, which many Airbus add-ons
+# do not drive - expect some to read 0 or stay blank. Check each one on the mapping page with "Try an RPN"
+# (it shows the live value), and swap in an INI_ L-var if you find a better one. Set verified: true when happy.
+readouts:
+  - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(A:AUTOPILOT AIRSPEED HOLD VAR, knots)", verified: false }
+  - { id: fcu_hdg, label: HDG, group: FCU, format: heading, read: "(A:AUTOPILOT HEADING LOCK DIR, degrees)", verified: false }
+  # Airbus add-ons often keep the FCU altitude in index 3; try :1 or no index if this stays 0.
+  - { id: fcu_alt, label: ALT, group: FCU, format: altitude, read: "(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)", verified: false }
+  - { id: fcu_vs, label: V/S, group: FCU, format: vs, read: "(A:AUTOPILOT VERTICAL HOLD VAR, feet/minute)", verified: false }
+  - { id: ap1, label: AP, group: FCU, format: flag, read: "(A:AUTOPILOT MASTER, bool)", verified: false }
+  - { id: athr, label: A/THR, group: FCU, format: flag, read: "(A:AUTOTHROTTLE ACTIVE, bool)", verified: false }
+  # Master warning / caution: no standard SimVar exists. Find the iniBuilds L-vars (e.g. in the
+  # MobiFlight HubHop A380 list or with the mapping page) and uncomment:
+  # - { id: master_warning, label: MASTER WARN, group: Alerts, format: flag, alert: warning, read: "(L:FIND_ME)", verified: false }
+  # - { id: master_caution, label: MASTER CAUT, group: Alerts, format: flag, alert: caution, read: "(L:FIND_ME)", verified: false }
+
+# COM1 and transponder via standard SimVars / K-events. The A380 has its own radio management panel;
+# if these don't move it, look for INI_ RMP L-vars. {hz} = standby frequency in Hz, {bcd} = squawk as BCD16.
+radio:
+  comActive: "(A:COM ACTIVE FREQUENCY:1, MHz)"
+  comStandby: "(A:COM STANDBY FREQUENCY:1, MHz)"
+  comStandbySet: "{hz} (>K:COM_STBY_RADIO_SET_HZ)"
+  comSwap: "(>K:COM_STBY_RADIO_SWAP)"
+  squawk: "(A:TRANSPONDER CODE:1, number)"
+  squawkSet: "{bcd} (>K:XPNDR_SET)"
+  verified: false
+  notes: "Standard SimVars/K-events - untested on the iniBuilds A380."

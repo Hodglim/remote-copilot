@@ -40,7 +40,11 @@ const TELEMETRY_VARS: [name: string, unit: string][] = [
   ['PLANE LATITUDE', 'degrees'],
   ['PLANE LONGITUDE', 'degrees'],
   ['GPS GROUND TRUE TRACK', 'degrees'],
+  ['PLANE ALT ABOVE GROUND', 'feet'],
+  ['SIM ON GROUND', 'bool'],
+  ['FUEL TOTAL QUANTITY WEIGHT', 'pounds'],
 ];
+const LB_TO_KG = 0.45359237;
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -326,6 +330,7 @@ export class SimConnectSim extends EventEmitter<SimEvents> implements SimSource 
         const t: Telemetry = {
           altFt: b.readFloat64(), hdgDeg: b.readFloat64(), iasKt: b.readFloat64(), vsFpm: b.readFloat64(),
           gsKt: b.readFloat64(), lat: b.readFloat64(), lon: b.readFloat64(), trackDeg: b.readFloat64(),
+          aglFt: b.readFloat64(), onGround: b.readFloat64() !== 0, fuelKg: b.readFloat64() * LB_TO_KG,
         };
         this.emit('telemetry', t);
       } else if (d.requestID === REQ_TITLE) {

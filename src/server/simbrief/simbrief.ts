@@ -1,4 +1,5 @@
-import type { Point, Route } from '../../shared/types';
+import type { FlightPlan, FuelPoint, Point, Route } from '../../shared/types';
+import { distanceNm } from '../../shared/geo';
 
 export class SimbriefError extends Error {
   constructor(message: string) {
@@ -41,7 +42,82 @@ export function parseOfp(json: unknown, now: Date = new Date()): Route {
     if (!p || p.ident === origin.ident || p.ident === destination.ident) continue;
     fixes.push(p);
   }
-  return { origin, destination, fixes, fetchedAt: now.toISOString() };
+  return { origin, destination, fixes, fetchedAt: now.toISOString(), plan: parsePlan(json, origin, destination, raw) };
+}
+
+const LB_TO_KG = 0.45359237;
+const num = (v: unknown): number | null => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string' || v.trim() === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
+const rec = (o: Rec, k: string): Rec => (isRec(o[k]) ? (o[k] as Rec) : {});
+
+/** Takeoff V-speeds for the planned runway from the OFP's TLR section, if SimBrief made one. */
+function tlrSpeeds(json: Rec, runway: string | null): FlightPlan['vspeeds'] {
+  const takeoff = rec(rec(json, 'tlr'), 'takeoff');
+  const rwys = Array.isArray(takeoff.runway) ? takeoff.runway : isRec(takeoff.runway) ? [takeoff.runway] : [];
+  const planned = str(rec(takeoff, 'conditions').planned_runway) ?? runway;
+  const r = rwys.find((x): x is Rec => isRec(x) && str(x.identifier) === planned);
+  if (!r) return null;
+  const v = { v1: num(r.speeds_v1), vr: num(r.speeds_vr), v2: num(r.speeds_v2), flaps: str(r.flap_setting) };
+  return v.v1 === null && v.vr === null && v.v2 === null ? null : v;
+}
+
+/** Everything beyond the route line. Lenient: a missing field is null, never an error. */
+export function parsePlan(json: Rec, origin: Point, destination: Point, rawFixes: unknown[]): FlightPlan {
+  const units: 'kg' | 'lb' = str(rec(json, 'params').units)?.toLowerCase().startsWith('lb') ? 'lb' : 'kg';
+  const toKg = (v: unknown) => { const n = num(v); return n === null ? null : units === 'lb' ? n * LB_TO_KG : n; };
+  const general = rec(json, 'general'), o = rec(json, 'origin'), d = rec(json, 'destination');
+  const fuel = rec(json, 'fuel'), weights = rec(json, 'weights'), wx = rec(json, 'weather'), atc = rec(json, 'atc');
+  const callsign = str(atc.callsign) ?? (str(general.icao_airline) && str(general.flight_number)
+    ? `${str(general.icao_airline)}${str(general.flight_number)}` : null);
+  const f = {
+    block: toKg(fuel.plan_ramp), takeoff: toKg(fuel.plan_takeoff), landing: toKg(fuel.plan_landing),
+    reserve: toKg(fuel.reserve), alternate: toKg(fuel.alternate_burn),
+  };
+
+  // Planned fuel along the route: origin (take-off fuel), every navlog fix with fuel_plan_onboard, destination.
+  const profile: FuelPoint[] = [];
+  const push = (p: Point, fuelKg: number | null) => {
+    const prev = profile.at(-1);
+    const distNm = prev ? prev.distNm + distanceNm(prev, p) : 0;
+    if (fuelKg !== null) profile.push({ ...p, distNm, fuelKg });
+    else if (prev) profile.push({ ...p, distNm, fuelKg: prev.fuelKg }); // keeps distances right; replaced below if possible
+  };
+  let toc: Point | null = null, tod: Point | null = null;
+  if (f.takeoff !== null) push(origin, f.takeoff);
+  for (const fx of rawFixes) {
+    if (!isRec(fx)) continue;
+    const p = toPoint(fx, fx.ident);
+    if (!p) continue;
+    if (p.ident === 'TOC') toc = p;
+    if (p.ident === 'TOD') tod = p;
+    if (p.ident === origin.ident || p.ident === destination.ident || profile.length === 0) continue;
+    const fk = toKg(fx.fuel_plan_onboard);
+    if (fk !== null) push(p, fk);
+  }
+  if (profile.length > 0 && f.landing !== null) push(destination, f.landing);
+
+  return {
+    callsign,
+    cruiseAltFt: num(general.initial_altitude),
+    originRunway: str(o.plan_rwy), destRunway: str(d.plan_rwy),
+    originElevFt: num(o.elevation), destElevFt: num(d.elevation),
+    transAltFt: num(o.trans_alt), transLevelFt: num(d.trans_level),
+    units,
+    weights: { zfw: toKg(weights.est_zfw), tow: toKg(weights.est_tow), ldw: toKg(weights.est_ldw) },
+    fuel: f,
+    fuelProfile: profile.length >= 2 ? profile : [],
+    toc, tod,
+    weather: {
+      originMetar: str(wx.orig_metar), destMetar: str(wx.dest_metar),
+      originTaf: str(wx.orig_taf), destTaf: str(wx.dest_taf),
+    },
+    vspeeds: tlrSpeeds(json, str(o.plan_rwy)),
+  };
 }
 
 export async function fetchRoute(
