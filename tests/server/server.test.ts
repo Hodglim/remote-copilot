@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import WebSocket from 'ws';
 import type { FastifyInstance } from 'fastify';
-import { buildServer } from '../../src/server/server';
+import { buildServer, type ServerDeps } from '../../src/server/server';
+import { AirportLayoutError } from '../../src/server/airports/airportLayout';
 import { MockSim } from '../../src/server/sim/mockSim';
 import { createMappingApi, type MappingApi } from '../../src/server/mapping/mappingApi';
 import { loadControlMaps, type ControlMap } from '../../src/server/config/controlMap';
@@ -95,7 +96,7 @@ describe('server', () => {
   const clients: Client[] = [];
   let webRoot: string | undefined;
 
-  async function start(opts: { webRoot?: string; mapping?: MappingApi; maps?: ControlMap[] } = {}): Promise<void> {
+  async function start(opts: { webRoot?: string; mapping?: MappingApi; maps?: ControlMap[]; airports?: ServerDeps['airports'] } = {}): Promise<void> {
     sim = new MockSim({ tickMs: 50, writeDelayMs: 100 });
     routeCalls = 0;
     routeImpl = async () => ROUTE1;
@@ -104,6 +105,7 @@ describe('server', () => {
       sim,
       maps: opts.maps ?? loadControlMaps('config/aircraft'),
       mapping: opts.mapping,
+      ...(opts.airports ? { airports: opts.airports } : {}),
       checklists: CHECKLISTS,
       fetchRoute: async () => { routeCalls++; return routeImpl(); },
       webRoot: opts.webRoot ?? join(tmpdir(), 'rc-does-not-exist-' + process.pid),
@@ -439,6 +441,21 @@ describe('server', () => {
       const m = await c.waitFor((x) => x.type === 'update' && x.partial.briefing?.transAltFt === 6000);
       if (m.type !== 'update') throw new Error('unreachable');
       expect(m.partial.briefing).toMatchObject({ v1: 133, vr: 145, v2: 150, transLevelFt: 7000 });
+    });
+
+    it('serves airport layouts to logged-in dashboards only', async () => {
+      const layout = { icao: 'EGLL', runways: [], taxiways: [{ ref: 'A', line: [[51, 0], [51, 0.1]] }], aprons: [], stands: [] };
+      await start({ airports: { get: async (icao: string) => {
+        if (icao === 'EGLL') return layout as never;
+        throw new AirportLayoutError(`No airport layout in OpenStreetMap for ${icao}`);
+      } } });
+      expect((await app.inject({ method: 'GET', url: '/api/airport/EGLL' })).statusCode).toBe(401);
+      const ok = await app.inject({ method: 'GET', url: '/api/airport/EGLL', headers: { cookie } });
+      expect(ok.statusCode).toBe(200);
+      expect(ok.json()).toEqual(layout);
+      const missing = await app.inject({ method: 'GET', url: '/api/airport/ZZZZ', headers: { cookie } });
+      expect(missing.statusCode).toBe(502);
+      expect(missing.json()).toEqual({ error: 'No airport layout in OpenStreetMap for ZZZZ' });
     });
 
     it('PA announcements become cues on every dashboard', async () => {

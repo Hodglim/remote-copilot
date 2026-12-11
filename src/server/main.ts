@@ -7,6 +7,7 @@ import { SimConnectSim } from './sim/simconnectSim';
 import type { SimSource } from './sim/simSource';
 import { readFileSync } from 'node:fs';
 import { fetchRoute, parseOfp } from './simbrief/simbrief';
+import { AirportLayouts } from './airports/airportLayout';
 import { createMappingApi } from './mapping/mappingApi';
 import { buildServer } from './server';
 
@@ -33,6 +34,7 @@ async function main(): Promise<void> {
   const sim: SimSource = mockSim ?? new SimConnectSim();
   const app = await buildServer({
     config, sim, maps, checklists, mapping: createMappingApi(),
+    airports: new AirportLayouts({ cacheDir: 'cache/airports' }),
     // SIMBRIEF_FILE=path/to/ofp.json uses a saved OFP instead of SimBrief (offline practice, demos).
     fetchRoute: process.env.SIMBRIEF_FILE
       ? async () => parseOfp(JSON.parse(readFileSync(process.env.SIMBRIEF_FILE!, 'utf8')))

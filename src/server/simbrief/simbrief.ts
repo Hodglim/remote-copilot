@@ -105,6 +105,7 @@ export function parsePlan(json: Rec, origin: Point, destination: Point, rawFixes
     callsign,
     cruiseAltFt: num(general.initial_altitude),
     originRunway: str(o.plan_rwy), destRunway: str(d.plan_rwy),
+    alternate: str(rec({ a: Array.isArray(json.alternate) ? json.alternate[0] : json.alternate }, 'a').icao_code),
     originElevFt: num(o.elevation), destElevFt: num(d.elevation),
     transAltFt: num(o.trans_alt), transLevelFt: num(d.trans_level),
     units,
