@@ -250,6 +250,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .briefing .ctl-group-title:first-child { margin-top: 0; }
 .brf-hint { margin: 2px 0 8px; font-size: 12px; color: var(--dim); }
 .brf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.brf-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
+.brf-actions .brf-hint { margin: 0; }
+.map-btn:disabled { opacity: 0.5; cursor: default; }
 .brf-field { display: grid; grid-template-columns: 1fr 64px 22px; align-items: center; gap: 6px; }
 .brf-label { font-size: 13px; }
 .brf-field input, .radio-entry input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px; font: 600 14px var(--mono); }
