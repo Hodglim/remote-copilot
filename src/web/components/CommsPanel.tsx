@@ -6,6 +6,7 @@ import { PA_ANNOUNCEMENTS } from '../../shared/calls';
 interface Props {
   radio: RadioState | null; live: boolean; online: boolean; send: (m: ClientMsg) => void;
   cabinAudio: boolean; onCabinAudio: (on: boolean) => void;
+  calloutChime: boolean; onCalloutChime: (on: boolean) => void;
 }
 
 function Entry({ label, placeholder, disabled, onSet }: { label: string; placeholder: string; disabled: boolean; onSet: (v: string) => void }) {
@@ -20,8 +21,8 @@ function Entry({ label, placeholder, disabled, onSet }: { label: string; placeho
   );
 }
 
-/** PM radio work, PF requests and cabin announcements. */
-export function CommsPanel({ radio, live, online, send, cabinAudio, onCabinAudio }: Props) {
+/** PM radio work, cabin announcements and this device's sound settings. */
+export function CommsPanel({ radio, live, online, send, cabinAudio, onCabinAudio, calloutChime, onCalloutChime }: Props) {
   const canRadio = live && online && !!radio?.available;
   const f = (mhz: number | null) => (live && mhz !== null ? mhz.toFixed(3) : '—');
   return (
@@ -48,15 +49,21 @@ export function CommsPanel({ radio, live, online, send, cabinAudio, onCabinAudio
       ) : <p class="brf-hint">No radio mapping for this aircraft.</p>}
 
       <h3 class="ctl-group-title">Cabin</h3>
-      <label class="cabin-toggle">
-        <input type="checkbox" checked={cabinAudio} onChange={e => onCabinAudio((e.target as HTMLInputElement).checked)} />
-        Play cabin audio on this device (switch on for the PC running the sim)
-      </label>
       <div class="call-grid">
         {PA_ANNOUNCEMENTS.map(a => (
           <button key={a.id} type="button" class="call-btn pa" disabled={!online} onClick={() => send({ type: 'pa', id: a.id })}>{a.label}</button>
         ))}
       </div>
+
+      <h3 class="ctl-group-title">Sound on this device</h3>
+      <label class="cabin-toggle">
+        <input type="checkbox" checked={calloutChime} onChange={e => onCalloutChime((e.target as HTMLInputElement).checked)} />
+        Chime when a callout appears (for the co-pilot)
+      </label>
+      <label class="cabin-toggle">
+        <input type="checkbox" checked={cabinAudio} onChange={e => onCabinAudio((e.target as HTMLInputElement).checked)} />
+        Play cabin announcements (for the PC running the sim)
+      </label>
     </div>
   );
 }

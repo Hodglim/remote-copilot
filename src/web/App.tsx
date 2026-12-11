@@ -10,7 +10,7 @@ import { CueBar } from './components/CueBar';
 import { MonitorStrip } from './components/MonitorStrip';
 import { BriefingPanel } from './components/BriefingPanel';
 import { CommsPanel } from './components/CommsPanel';
-import { cabinAudioDefault, setCabinAudio } from './logic/cabinAudio';
+import { cabinAudioDefault, calloutChimeDefault, setCabinAudio, setCalloutChime } from './logic/cabinAudio';
 
 type Tab = 'checklists' | 'briefing' | 'comms';
 const TABS: [Tab, string][] = [['checklists', 'Checklists'], ['briefing', 'Briefing'], ['comms', 'Comms']];
@@ -30,6 +30,7 @@ export function App({ store }: { store: Store }) {
   const hash = useHash();
   const [tab, setTab] = useState<Tab>('checklists');
   const [cabinAudio, setCabin] = useState(cabinAudioDefault);
+  const [calloutChime, setChime] = useState(calloutChimeDefault);
   const { state, online } = store;
   // Single source of truth for "is what we show real?". Reuse in map/controls/checklists.
   const live = online && state?.sim === 'connected';
@@ -42,7 +43,7 @@ export function App({ store }: { store: Store }) {
         <div class="banner" role="alert">Simulator disconnected.</div>
       ) : null}
       <Header state={state} online={online} />
-      <CueBar cues={online && state ? (state.cues ?? []) : null} cabinAudio={cabinAudio} />
+      <CueBar cues={online && state ? (state.cues ?? []) : null} cabinAudio={cabinAudio} calloutChime={calloutChime} />
       <MonitorStrip state={state} live={!!live} />
       <TelemetryPanel telemetry={live ? (state?.telemetry ?? null) : null} />
       <MapView route={state?.route ?? null} telemetry={live ? (state?.telemetry ?? null) : null} send={store.send} />
@@ -59,7 +60,8 @@ export function App({ store }: { store: Store }) {
           {tab === 'briefing' && <BriefingPanel briefing={state?.briefing ?? null} route={state?.route.route ?? null} online={online} send={store.send} />}
           {tab === 'comms' && (
             <CommsPanel radio={state?.radio ?? null} live={!!live} online={online} send={store.send}
-              cabinAudio={cabinAudio} onCabinAudio={on => { setCabin(on); setCabinAudio(on); }} />
+              cabinAudio={cabinAudio} onCabinAudio={on => { setCabin(on); setCabinAudio(on); }}
+              calloutChime={calloutChime} onCalloutChime={on => { setChime(on); setCalloutChime(on); }} />
           )}
         </div>
       </section>
