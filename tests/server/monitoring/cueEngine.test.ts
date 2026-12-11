@@ -30,6 +30,13 @@ describe('CueEngine takeoff', () => {
     expect(texts).toEqual(['100 knots', 'V1', 'Rotate', 'Positive climb']);
     expect(all.at(-1)!.detail).toBe('Gear UP on PF command');
   });
+  it('still calls the takeoff after the sim briefly reports airborne while the aircraft loads', () => {
+    const { texts } = run([
+      { onGround: false, aglFt: 2 }, { onGround: false, aglFt: 1 }, // spawn: settling onto the runway
+      {}, {}, ...roll(0, 160),
+    ], { briefing: { v1: 140, vr: 145 } });
+    expect(texts).toEqual(expect.arrayContaining(['100 knots', 'V1', 'Rotate']));
+  });
   it('without V-speeds only calls 100 knots', () => {
     const { texts } = run([{}, ...roll(0, 160)]);
     expect(texts).toEqual(['100 knots']);

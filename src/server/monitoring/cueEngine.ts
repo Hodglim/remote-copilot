@@ -14,6 +14,8 @@ export interface CueInput {
 export const GATE = { maxSinkFpm: 1100, speedBelowKt: 5, speedAboveKt: 10, landingFlaps: ['3', 'FULL'] };
 const POS_CLIMB_FPM = 300;
 const ROLL_START_KT = 40;
+/** Below this ground speed on the ground the landing rollout is over (or there wasn't one). */
+const ROLLOUT_END_KT = 30;
 
 type Phase = 'ground' | 'roll' | 'air' | 'rollout';
 
@@ -71,7 +73,7 @@ export class CueEngine {
 
       case 'rollout':
         if (crossedDown(70, t.iasKt, prev.iasKt)) once('70kt', { kind: 'call', text: '70 knots' });
-        if (t.gsKt < 30 && prev.gsKt >= 30) {
+        if (t.gsKt < ROLLOUT_END_KT) {
           const left: string[] = [];
           if (ctl('spoilers_arm') === 'ARMED') left.push('ground spoilers disarm');
           if (ctl('flaps') !== null && ctl('flaps') !== '0') left.push('flaps up');
@@ -140,6 +142,13 @@ export class CueEngine {
       }
     }
     if (t.onGround) {
+      if (t.gsKt < ROLLOUT_END_KT) {
+        // "Landed" at taxi speed: the sim reported airborne while the aircraft loaded or was moved.
+        // Not a landing - start over on the ground so the next takeoff is called.
+        this.reset();
+        this.prev = t;
+        return;
+      }
       this.phase = 'rollout';
       out.push({ kind: 'call', text: 'Spoilers', detail: 'Then: Reverse green - Decel' });
     }
