@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { AppState } from '../../shared/types';
 import type { ClientMsg } from '../../shared/protocol';
+import { GroupIcon } from './GroupIcon';
 import { controlView, type ControlView } from '../logic/controlView';
 
 const BADGE_TEXT = { pending: '…', failed: "Didn't take — check cockpit", unknown: 'State unknown — check cockpit' } as const;
@@ -116,7 +117,7 @@ function GroupSection({ g, send }: { g: Group; send: (m: ClientMsg) => void }) {
   const attached = (v: ControlView) => v.attachTo !== undefined && ids.has(v.attachTo);
   return (
     <section class="ctl-group" aria-label={g.name}>
-      <h3 class="ctl-group-title">{g.name}</h3>
+      <h3 class="ctl-group-title"><GroupIcon name={g.name} />{g.name}</h3>
       {g.views.filter((v) => !attached(v)).map((v) =>
         v.indicator
           ? <Readout key={v.id} v={v} />
