@@ -31,6 +31,8 @@ export class CueEngine {
   private approachLowAgl = Infinity;
   private selAltArmed = true;
   private lastSelAlt: number | null = null;
+  /** From lift-off (or a go-around) until the flaps first reach 0: when F/S speed reminders make sense. */
+  private departing = false;
 
   reset(): void {
     this.phase = 'ground';
@@ -39,6 +41,7 @@ export class CueEngine {
     this.approachLowAgl = Infinity;
     this.selAltArmed = true;
     this.lastSelAlt = null;
+    this.departing = false;
   }
 
   update(input: CueInput): CueOut[] {
@@ -63,7 +66,7 @@ export class CueEngine {
         if (crossedUp(100, t.iasKt, prev.iasKt)) once('100kt', { kind: 'call', text: '100 knots' });
         if (crossedUp(b.v1, t.iasKt, prev.iasKt)) once('v1', { kind: 'call', text: 'V1' });
         if (crossedUp(b.vr, t.iasKt, prev.iasKt)) once('vr', { kind: 'call', text: 'Rotate' });
-        if (!t.onGround) { this.phase = 'air'; break; }
+        if (!t.onGround) { this.phase = 'air'; this.departing = true; break; }
         if (t.iasKt < 30 && prev.iasKt >= 30) {
           // Slowed right down on the runway: rejected takeoff (or just a taxi blip below 40 kt).
           if (this.fired.has('100kt')) out.push({ kind: 'warn', text: 'Stop - rejected takeoff', detail: 'Reverse green, decel' });
@@ -99,6 +102,7 @@ export class CueEngine {
       out.push({ kind: 'warn', text: 'Go around', detail: 'Flaps on PF command, positive climb, gear up' });
       for (const k of ['posclimb', 'gate1000', 'gate500', 'min100', 'minimum', 'fspeed', 'sspeed']) this.fired.delete(k);
       this.approachLowAgl = Infinity;
+      this.departing = true;
     }
     // Takeoff / go-around climb-out
     if (t.vsFpm > POS_CLIMB_FPM && (agl === null || agl > 30)) {
@@ -107,10 +111,12 @@ export class CueEngine {
         ...(ctl('gear') !== 'UP' ? { detail: 'Gear UP on PF command' } : {}),
       });
     }
-    if (b.f !== null && t.vsFpm > 0 && ['2', '3'].includes(ctl('flaps') ?? '') && t.iasKt >= b.f) {
+    // F/S: clean-up reminders, only on the departure (or go-around) climb - never when configuring for landing.
+    if (ctl('flaps') === '0') this.departing = false;
+    if (this.departing && b.f !== null && t.vsFpm > 0 && ['2', '3'].includes(ctl('flaps') ?? '') && t.iasKt >= b.f) {
       once('fspeed', { kind: 'action', text: 'F speed', detail: 'Flaps 1 on PF command' });
     }
-    if (b.s !== null && t.vsFpm > 0 && ctl('flaps') === '1' && t.iasKt >= b.s) {
+    if (this.departing && b.s !== null && t.vsFpm > 0 && ctl('flaps') === '1' && t.iasKt >= b.s) {
       once('sspeed', { kind: 'action', text: 'S speed', detail: 'Flaps 0 on PF command' });
     }
     if (crossedUp(b.transAltFt)) once('transalt', { kind: 'action', text: 'Transition altitude', detail: 'Baro STD - both sides' });

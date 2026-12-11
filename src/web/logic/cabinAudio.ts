@@ -3,17 +3,23 @@
  * read out by the browser's speech engine. Plays only on devices where it's switched on.
  */
 const KEY = 'remote-copilot.cabinAudio';
+const CHIME_KEY = 'remote-copilot.calloutChime';
 
-export function cabinAudioDefault(): boolean {
-  try {
-    const v = localStorage.getItem(KEY);
-    if (v !== null) return v === '1';
-  } catch { /* storage unavailable */ }
-  return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const isSimPc = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+function stored(key: string): boolean | null {
+  try { const v = localStorage.getItem(key); return v === null ? null : v === '1'; } catch { return null; }
 }
-export function setCabinAudio(on: boolean): void {
-  try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* ignore */ }
+function store(key: string, on: boolean): void {
+  try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* ignore */ }
 }
+
+/** Cabin PAs: on by default only on the PC running the sim (they're heard in the cockpit). */
+export function cabinAudioDefault(): boolean { return stored(KEY) ?? isSimPc(); }
+export function setCabinAudio(on: boolean): void { store(KEY, on); }
+
+/** Callout chime: on by default everywhere except the sim PC (it's for the co-pilot's attention). */
+export function calloutChimeDefault(): boolean { return stored(CHIME_KEY) ?? !isSimPc(); }
+export function setCalloutChime(on: boolean): void { store(CHIME_KEY, on); }
 
 let ctx: AudioContext | null = null;
 function audio(): AudioContext | null {
@@ -64,4 +70,27 @@ export function playAnnouncement(pa: string, speech: string | undefined): void {
   const chime = pa.split(':')[1] ?? 'single';
   const took = playChime(chime);
   if (speech) speak(speech, took);
+}
+
+/**
+ * A soft attention tone when a callout appears: one short sine "pip" (gentle, under the cabin chime's level);
+ * warnings get two slightly lower, quicker pips.
+ */
+export function playCalloutChime(kind: 'normal' | 'warn'): void {
+  const c = audio();
+  if (!c) return;
+  const tones: [freq: number, offset: number][] = kind === 'warn' ? [[740, 0], [740, 0.18]] : [[988, 0]];
+  const t0 = c.currentTime + 0.02;
+  for (const [freq, offset] of tones) {
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const start = t0 + offset;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(0.12, start + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+    osc.connect(g).connect(c.destination);
+    osc.start(start);
+    osc.stop(start + 0.4);
+  }
 }

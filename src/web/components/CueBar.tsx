@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Cue } from '../../shared/types';
-import { playAnnouncement } from '../logic/cabinAudio';
+import { playAnnouncement, playCalloutChime } from '../logic/cabinAudio';
 
 /** How long a new cue stays big and bright. */
 export const FRESH_MS = 8000;
 
 /** `cues` is null until the server's state has arrived (or while the connection is down). */
-interface Props { cues: Cue[] | null; cabinAudio: boolean }
+interface Props {
+  cues: Cue[] | null; cabinAudio: boolean;
+  /** Soft tone when new callouts appear (cabin PAs have their own chime). */
+  calloutChime?: boolean;
+}
 
 /**
  * The PM's prompt line: the newest callout/reminder/announcement, bright while fresh, then dimmed.
  * Cues that were already there when the page loaded are never treated as new (no flash, no audio).
  */
-export function CueBar({ cues: maybeCues, cabinAudio }: Props) {
+export function CueBar({ cues: maybeCues, cabinAudio, calloutChime = false }: Props) {
   const seen = useRef<number | null>(null);
   const [freshSeq, setFreshSeq] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -30,6 +34,8 @@ export function CueBar({ cues: maybeCues, cabinAudio }: Props) {
     seen.current = top;
     setFreshSeq(top);
     if (cabinAudio) for (const c of [...fresh].reverse()) if (c.kind === 'pa' && c.pa) playAnnouncement(c.pa, c.speech);
+    const callouts = fresh.filter(c => c.kind !== 'pa');
+    if (calloutChime && callouts.length) playCalloutChime(callouts.some(c => c.kind === 'warn') ? 'warn' : 'normal');
     const timer = setTimeout(() => setFreshSeq(s => (s === top ? null : s)), FRESH_MS);
     return () => clearTimeout(timer);
   }, [loaded, newest?.seq]);

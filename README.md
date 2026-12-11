@@ -237,7 +237,7 @@ Run `winget install --id Cloudflare.cloudflared`, close and reopen the terminal,
 The password is whatever is in `config\local.yaml` (restart `npm start` after changing it).
 
 **No cabin announcements heard**
-They only play on a dashboard with *Play cabin audio on this device* ticked (Comms tab) - it's on by default
+They only play on a dashboard with *Play cabin announcements* ticked (Comms tab, *Sound on this device*) - it's on by default
 when opened at http://localhost:8080. Browsers block sound until you've clicked the page once, so click
 anywhere after opening it. The voice is your browser's built-in speech (Edge/Chrome on Windows sound best).
 
@@ -290,8 +290,11 @@ weights, fuel figures and the METAR/TAF from planning time.
 - **Radio** - COM1 active/standby with a swap button, set a standby frequency (e.g. `121.8` or `121.805`),
   and the squawk. This is normally the PM's job.
 - **Cabin** - announcements (*Arm doors*, *Seats for take-off*, *Prepare for landing*...) play a chime and a
-  read-out voice **on the PC running the sim** (any dashboard with *Play cabin audio on this device* ticked),
+  read-out voice **on the PC running the sim** (any dashboard with *Play cabin announcements* ticked),
   so your friend can make the PA and you hear it in the cockpit.
+- **Sound on this device** - *Chime when a callout appears* plays a soft tone (two lower tones for a warning
+  such as *not stable*) so the co-pilot notices a new prompt. On by default everywhere except the sim PC.
+  *Play cabin announcements* is the cabin-audio switch described above.
 
 ### Checking the readouts and radio (iniBuilds A380)
 
