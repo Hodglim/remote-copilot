@@ -42,7 +42,7 @@ export function App({ store }: { store: Store }) {
         <div class="banner" role="alert">Simulator disconnected.</div>
       ) : null}
       <Header state={state} online={online} />
-      <CueBar cues={online ? (state?.cues ?? []) : []} cabinAudio={cabinAudio} />
+      <CueBar cues={online && state ? (state.cues ?? []) : null} cabinAudio={cabinAudio} />
       <MonitorStrip state={state} live={!!live} />
       <TelemetryPanel telemetry={live ? (state?.telemetry ?? null) : null} />
       <MapView route={state?.route ?? null} telemetry={live ? (state?.telemetry ?? null) : null} send={store.send} />

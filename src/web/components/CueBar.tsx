@@ -5,29 +5,34 @@ import { playAnnouncement } from '../logic/cabinAudio';
 /** How long a new cue stays big and bright. */
 export const FRESH_MS = 8000;
 
-interface Props { cues: Cue[]; cabinAudio: boolean }
+/** `cues` is null until the server's state has arrived (or while the connection is down). */
+interface Props { cues: Cue[] | null; cabinAudio: boolean }
 
 /**
  * The PM's prompt line: the newest callout/reminder/PF call, bright while fresh, then dimmed.
  * Cues that were already there when the page loaded are never treated as new (no flash, no audio).
  */
-export function CueBar({ cues, cabinAudio }: Props) {
+export function CueBar({ cues: maybeCues, cabinAudio }: Props) {
   const seen = useRef<number | null>(null);
   const [freshSeq, setFreshSeq] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
+  const loaded = maybeCues !== null;
+  const cues = maybeCues ?? [];
   const newest = cues[0] ?? null;
 
   useEffect(() => {
+    if (!loaded) return; // nothing from the server yet: don't mistake its history for news
     const top = newest?.seq ?? 0;
-    if (seen.current === null) { seen.current = top; return; } // first render: history, not news
-    if (top <= seen.current) return;
+    // First state received is history, not news. A lower number means the server restarted: start over.
+    if (seen.current === null || top < seen.current) { seen.current = top; return; }
+    if (top === seen.current) return;
     const fresh = cues.filter(c => c.seq > seen.current!);
     seen.current = top;
     setFreshSeq(top);
     if (cabinAudio) for (const c of [...fresh].reverse()) if (c.kind === 'pa' && c.pa) playAnnouncement(c.pa, c.speech);
     const timer = setTimeout(() => setFreshSeq(s => (s === top ? null : s)), FRESH_MS);
     return () => clearTimeout(timer);
-  }, [newest?.seq]);
+  }, [loaded, newest?.seq]);
 
   const fresh = newest !== null && newest.seq === freshSeq;
   return (
