@@ -74,6 +74,7 @@ describe('PM panels', () => {
     await new Promise(r => setTimeout(r, 0));
     expect(el.textContent).toContain('118.700');
     expect(el.textContent).toContain('unverified');
-    expect(el.querySelectorAll('.call-btn').length).toBeGreaterThan(10);
+    expect(el.textContent).toContain('Prepare for landing');
+    expect(el.textContent).not.toContain('PF calls');
   });
 });

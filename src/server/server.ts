@@ -11,7 +11,7 @@ import { ControlEngine } from './controls/controlEngine';
 import { ChecklistEngine } from './checklists/checklistEngine';
 import { ReadoutEngine } from './readouts/readoutEngine';
 import { CueEngine, type CueOut } from './monitoring/cueEngine';
-import { PA_ANNOUNCEMENTS, PF_CALLS } from '../shared/calls';
+import { PA_ANNOUNCEMENTS } from '../shared/calls';
 import type { MappingApi, SaveRequest } from './mapping/mappingApi';
 import { createAuth } from './auth/auth';
 import { parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
@@ -311,12 +311,6 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       case 'mapWatch': r = mapWatch(ws, msg.rpns); break;
       case 'mapExec': r = mapExec(ws, msg.rpn); break;
       case 'setBriefing': r = setBriefing(msg.field, msg.value); break;
-      case 'pfCall': {
-        const c = PF_CALLS.find(x => x.id === msg.id);
-        if (!c) r = { ok: false, error: `Unknown call "${msg.id}"` };
-        else pushCues([{ kind: 'pf', text: `PF: ${c.label}` }]);
-        break;
-      }
       case 'pa': {
         const a = PA_ANNOUNCEMENTS.find(x => x.id === msg.id);
         if (!a) { r = { ok: false, error: `Unknown announcement "${msg.id}"` }; break; }

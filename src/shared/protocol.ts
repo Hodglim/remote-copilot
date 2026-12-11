@@ -16,7 +16,6 @@ export type ClientMsg =
   | { type: 'mapWatch'; rpns: string[] }
   | { type: 'mapExec'; rpn: string }
   | { type: 'setBriefing'; field: BriefingField; value: number | null }
-  | { type: 'pfCall'; id: string }
   | { type: 'pa'; id: string }
   | { type: 'radio'; action: 'setStandby' | 'setSquawk' | 'swap'; value?: string };
 
@@ -29,7 +28,6 @@ const clientMsgSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('mapWatch'), rpns: z.array(z.string()) }),
   z.object({ type: z.literal('mapExec'), rpn: z.string() }),
   z.object({ type: z.literal('setBriefing'), field: z.enum(BRIEFING_FIELDS), value: z.number().finite().nullable() }),
-  z.object({ type: z.literal('pfCall'), id: z.string().max(40) }),
   z.object({ type: z.literal('pa'), id: z.string().max(40) }),
   z.object({ type: z.literal('radio'), action: z.enum(['setStandby', 'setSquawk', 'swap']), value: z.string().max(12).optional() }),
 ]);

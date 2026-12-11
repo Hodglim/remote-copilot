@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { RadioState } from '../../shared/types';
 import type { ClientMsg } from '../../shared/protocol';
-import { PA_ANNOUNCEMENTS, PF_CALLS } from '../../shared/calls';
+import { PA_ANNOUNCEMENTS } from '../../shared/calls';
 
 interface Props {
   radio: RadioState | null; live: boolean; online: boolean; send: (m: ClientMsg) => void;
@@ -46,14 +46,6 @@ export function CommsPanel({ radio, live, online, send, cabinAudio, onCabinAudio
             onSet={v => send({ type: 'radio', action: 'setSquawk', value: v })} />
         </div>
       ) : <p class="brf-hint">No radio mapping for this aircraft.</p>}
-
-      <h3 class="ctl-group-title">PF calls</h3>
-      <p class="brf-hint">Shows big on every screen - handy on a tablet beside the PF.</p>
-      <div class="call-grid">
-        {PF_CALLS.map(c => (
-          <button key={c.id} type="button" class="call-btn" disabled={!online} onClick={() => send({ type: 'pfCall', id: c.id })}>{c.label}</button>
-        ))}
-      </div>
 
       <h3 class="ctl-group-title">Cabin</h3>
       <label class="cabin-toggle">

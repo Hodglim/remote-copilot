@@ -9,7 +9,7 @@ export const FRESH_MS = 8000;
 interface Props { cues: Cue[] | null; cabinAudio: boolean }
 
 /**
- * The PM's prompt line: the newest callout/reminder/PF call, bright while fresh, then dimmed.
+ * The PM's prompt line: the newest callout/reminder/announcement, bright while fresh, then dimmed.
  * Cues that were already there when the page loaded are never treated as new (no flash, no audio).
  */
 export function CueBar({ cues: maybeCues, cabinAudio }: Props) {
@@ -66,5 +66,5 @@ export function CueBar({ cues: maybeCues, cabinAudio }: Props) {
 }
 
 const KIND_LABEL: Record<Cue['kind'], string> = {
-  call: 'CALL', action: 'DO', ok: 'GATE', warn: 'CHECK', pf: 'PF', pa: 'CABIN',
+  call: 'CALL', action: 'DO', ok: 'GATE', warn: 'CHECK', pa: 'CABIN',
 };

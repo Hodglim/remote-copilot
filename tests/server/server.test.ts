@@ -441,21 +441,17 @@ describe('server', () => {
       expect(m.partial.briefing).toMatchObject({ v1: 133, vr: 145, v2: 150, transLevelFt: 7000 });
     });
 
-    it('PF calls and PA announcements become cues; unknown ids are errors', async () => {
+    it('PA announcements become cues on every dashboard', async () => {
       await start();
       const a = await connect(), b = await connect();
       await a.waitFor((x) => x.type === 'snapshot'); await b.waitFor((x) => x.type === 'snapshot');
-      send(a, { type: 'pfCall', id: 'gear-up' });
-      let m = await b.waitFor(upd('cues'));
-      if (m.type !== 'update') throw new Error('unreachable');
-      expect(m.partial.cues?.[0]).toMatchObject({ kind: 'pf', text: 'PF: Gear up', seq: 1 });
       send(a, { type: 'pa', id: 'prepare-landing' });
-      m = await b.waitFor(upd('cues'));
+      const m = await b.waitFor(upd('cues'));
       if (m.type !== 'update') throw new Error('unreachable');
-      expect(m.partial.cues?.[0]).toMatchObject({ kind: 'pa', pa: 'prepare-landing:double', speech: 'Cabin crew, prepare for landing.' });
-      expect(m.partial.cues).toHaveLength(2);
-      send(a, { type: 'pfCall', id: 'nope' });
-      expect(await a.waitFor((x) => x.type === 'error')).toMatchObject({ message: 'Unknown call "nope"' });
+      expect(m.partial.cues?.[0]).toMatchObject({ kind: 'pa', pa: 'prepare-landing:double', speech: 'Cabin crew, prepare for landing.', seq: 1 });
+      expect(m.partial.cues).toHaveLength(1);
+      send(a, { type: 'pa', id: 'nope' });
+      expect(await a.waitFor((x) => x.type === 'error')).toMatchObject({ message: 'Unknown announcement "nope"' });
     });
 
     it('radio commands reach the sim and the readback is broadcast', async () => {

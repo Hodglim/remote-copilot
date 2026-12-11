@@ -1,20 +1,3 @@
-/** PF calls: short requests shown big on every dashboard (e.g. pressed on a tablet next to the PF). */
-export const PF_CALLS = [
-  { id: 'gear-up', label: 'Gear up' },
-  { id: 'gear-down', label: 'Gear down' },
-  { id: 'flaps-1', label: 'Flaps 1' },
-  { id: 'flaps-2', label: 'Flaps 2' },
-  { id: 'flaps-3', label: 'Flaps 3' },
-  { id: 'flaps-full', label: 'Flaps full' },
-  { id: 'flaps-0', label: 'Flaps 0' },
-  { id: 'checklist', label: 'Checklist please' },
-  { id: 'standby', label: 'Standby' },
-  { id: 'say-again', label: 'Say again' },
-  { id: 'atc', label: 'Talk to ATC' },
-  { id: 'my-controls', label: 'I have control' },
-] as const;
-export type PfCallId = typeof PF_CALLS[number]['id'];
-
 export interface PaContext { callsign: string | null; origin: string | null; destination: string | null }
 
 /** Cabin PA and crew-to-cabin announcements. `speech` is what the cockpit speaker reads out. */

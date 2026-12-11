@@ -49,8 +49,8 @@ export const BRIEFING_FIELDS = ['v1', 'vr', 'v2', 'vapp', 'f', 's', 'gd', 'minim
 export type BriefingField = typeof BRIEFING_FIELDS[number];
 export type Briefing = Record<BriefingField, number | null>;
 
-export type CueKind = 'call' | 'action' | 'ok' | 'warn' | 'pf' | 'pa';
-/** A callout prompt, reminder, PF call or cabin announcement, shown on every dashboard. */
+export type CueKind = 'call' | 'action' | 'ok' | 'warn' | 'pa';
+/** A callout prompt, reminder or cabin announcement, shown on every dashboard. */
 export interface Cue { seq: number; at: number; kind: CueKind; text: string; detail?: string; /** PA id, for the cockpit speaker to play. */ pa?: string; speech?: string }
 
 export type ReadoutFormat = 'speed' | 'heading' | 'altitude' | 'vs' | 'flag' | 'number';

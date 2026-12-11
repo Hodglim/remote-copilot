@@ -44,11 +44,10 @@ describe('applyServerMsg', () => {
 
 import { parseClientMsg as parsePm } from '../../src/shared/protocol';
 describe('PM client messages', () => {
-  it('accepts briefing, calls, PA and radio; rejects bad fields', () => {
+  it('accepts briefing, PA and radio; rejects bad fields', () => {
     expect(parsePm(JSON.stringify({ type: 'setBriefing', field: 'v1', value: 140 }))).not.toBeNull();
     expect(parsePm(JSON.stringify({ type: 'setBriefing', field: 'v1', value: null }))).not.toBeNull();
     expect(parsePm(JSON.stringify({ type: 'setBriefing', field: 'nope', value: 1 }))).toBeNull();
-    expect(parsePm(JSON.stringify({ type: 'pfCall', id: 'gear-up' }))).not.toBeNull();
     expect(parsePm(JSON.stringify({ type: 'pa', id: 'x' }))).not.toBeNull();
     expect(parsePm(JSON.stringify({ type: 'radio', action: 'swap' }))).not.toBeNull();
     expect(parsePm(JSON.stringify({ type: 'radio', action: 'setStandby', value: '121.800' }))).not.toBeNull();

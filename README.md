@@ -10,7 +10,7 @@ A password-protected web dashboard, served from your PC, that lets a friend fly 
 - the normal checklists, shared between you,
 - **Pilot Monitoring aids** (section 8): callout prompts ("100 knots", "V1", "Positive climb", stable-approach
   gates, "Minimum"...), flap speed limits, fuel against the SimBrief plan, an FCU mirror, a shared briefing
-  card, a COM1/transponder panel, PF call buttons and cabin announcements.
+  card, a COM1/transponder panel and cabin announcements.
 
 You keep talking over Google Meet as usual. Your friend installs nothing.
 
@@ -264,7 +264,7 @@ coloured for 8 seconds, then dimmed. **Earlier** lists the last dozen. It covers
   *100 above* and *Minimum* from the minimums in the briefing. A go-around is spotted and re-arms everything.
 - Landing: *Spoilers* (then reverse green, decel), *70 knots*, and an after-landing reminder listing what's
   still to do (ground spoilers disarm, flaps up, strobe).
-- PF calls and cabin announcements also show here.
+- Cabin announcements also show here.
 
 **Monitor strip** (under the callout bar):
 
@@ -288,8 +288,6 @@ weights, fuel figures and the METAR/TAF from planning time.
 
 - **Radio** - COM1 active/standby with a swap button, set a standby frequency (e.g. `121.8` or `121.805`),
   and the squawk. This is normally the PM's job.
-- **PF calls** - big buttons (*Gear up*, *Flaps 1*, *Checklist please*, *Say again*...) that pop up on every
-  screen. Open the dashboard on a tablet or phone next to you and press them instead of shouting over ATC.
 - **Cabin** - announcements (*Arm doors*, *Seats for take-off*, *Prepare for landing*...) play a chime and a
   read-out voice **on the PC running the sim** (any dashboard with *Play cabin audio on this device* ticked),
   so your friend can make the PA and you hear it in the cockpit.

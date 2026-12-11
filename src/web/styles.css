@@ -192,13 +192,11 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .cue-bar.kind-action { border-left-color: #c792ea; }
 .cue-bar.kind-ok { border-left-color: var(--ok); }
 .cue-bar.kind-warn { border-left-color: var(--warn); }
-.cue-bar.kind-pf { border-left-color: #ffd166; }
 .cue-bar.kind-pa { border-left-color: var(--dim); }
 .cue-bar.fresh.kind-call { background: rgba(90, 209, 255, 0.12); }
 .cue-bar.fresh.kind-action { background: rgba(199, 146, 234, 0.12); }
 .cue-bar.fresh.kind-ok { background: rgba(61, 220, 132, 0.12); }
 .cue-bar.fresh.kind-warn { background: rgba(255, 184, 77, 0.18); animation: cue-flash 0.6s ease-in-out 3; }
-.cue-bar.fresh.kind-pf { background: rgba(255, 209, 102, 0.16); }
 .cue-bar.fresh .cue-detail { color: var(--text); }
 @keyframes cue-flash { 50% { background: rgba(255, 184, 77, 0.38); } }
 .cue-history-btn { background: transparent; color: var(--dim); border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
@@ -278,7 +276,6 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .radio-entry button:disabled, .call-btn:disabled, .radio-swap:disabled { opacity: 0.5; cursor: not-allowed; }
 .call-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 .call-btn { min-height: 40px; }
-.call-btn:not(:disabled):hover { border-color: #ffd166; }
 .call-btn.pa:not(:disabled):hover { border-color: var(--accent); }
 .cabin-toggle { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--dim); margin-bottom: 8px; }
 .fix-label.vnav span { color: #c792ea; }
