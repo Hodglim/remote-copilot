@@ -39,7 +39,7 @@ export function MonitorStrip({ state, live }: Props) {
         {flap.vfe !== null ? (
           <div class="mon-value">VFE {flap.vfe}<span class="mon-sub">{flap.marginKt! < 0 ? `${-flap.marginKt!} kt OVER` : `${flap.marginKt} kt margin`}</span></div>
         ) : flap.next ? (
-          <div class="mon-value">{flap.next.label} below {flap.next.vfe}<span class="mon-sub">next step</span></div>
+          <div class="mon-value">Flaps {flap.next.label} below {flap.next.vfe} kt<span class="mon-sub">next setting</span></div>
         ) : <div class="mon-value dim">—</div>}
       </div>
 
