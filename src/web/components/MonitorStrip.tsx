@@ -1,4 +1,4 @@
-import type { AppState, ReadoutDef } from '../../shared/types';
+import type { AppState, ReadoutDef, ReadoutDisplay } from '../../shared/types';
 import { flapStatus } from '../logic/flapHelper';
 import { formatMass, fuelStatus } from '../logic/fuelPlan';
 
@@ -6,8 +6,17 @@ interface Props { state: AppState | null; live: boolean }
 
 const n0 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 
-export function formatReadout(d: ReadoutDef, v: number | null): string {
+/** The FCU's managed dot. */
+const DOT = '•';
+
+export function formatReadout(d: ReadoutDef, v: number | null, show?: ReadoutDisplay): string {
+  const dot = show?.dot ? DOT : '';
+  if (show?.dashes) return (d.format === 'vs' ? '-----' : '---') + dot;
   if (v === null) return '—';
+  return formatValue(d, v) + dot;
+}
+
+function formatValue(d: ReadoutDef, v: number): string {
   switch (d.format) {
     case 'heading': return String(((Math.round(v) % 360) + 360) % 360).padStart(3, '0');
     case 'altitude': return n0.format(Math.round(v / 10) * 10);
@@ -70,7 +79,7 @@ export function MonitorStrip({ state, live }: Props) {
             {fcu.map(d => (
               <span class="fcu-item" key={d.id} title={d.verified ? d.label : `${d.label}: unverified - ${d.notes ?? 'not checked in the cockpit yet'}`}>
                 <span class="fcu-label">{d.label}{!d.verified && <sup class="unv">?</sup>}</span>
-                <span class="fcu-val">{formatReadout(d, values[d.id] ?? null)}</span>
+                <span class="fcu-val">{formatReadout(d, values[d.id] ?? null, live ? ro?.display?.[d.id] : undefined)}</span>
               </span>
             ))}
             {flags.map(d => (

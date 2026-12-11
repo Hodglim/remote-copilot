@@ -277,6 +277,8 @@ limits:
 # Read-only readouts shown in the FCU strip. These are STANDARD MSFS SimVars, which many Airbus add-ons
 # do not drive - expect some to read 0 or stay blank. Check each one on the mapping page with "Try an RPN"
 # (it shows the live value), and swap in an INI_ L-var if you find a better one. Set verified: true when happy.
+# Optional per FCU entry: dashes: "<rpn>" (non-zero = the window shows dashes, e.g. managed SPD/HDG, V/S not
+# selected) and dot: "<rpn>" (non-zero = the managed dot), e.g. dashes: "(L:FIND_ME)", dot: "(L:FIND_ME)".
 readouts:
   - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(A:AUTOPILOT AIRSPEED HOLD VAR, knots)", verified: true }
   - { id: fcu_hdg, label: HDG, group: FCU, format: heading, read: "(A:AUTOPILOT HEADING LOCK DIR, degrees)", verified: true }

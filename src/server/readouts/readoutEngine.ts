@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import type { RadioState, ReadoutsState, Result } from '../../shared/types';
+import type { RadioState, ReadoutDisplay, ReadoutsState, Result } from '../../shared/types';
 import type { SimSource } from '../sim/simSource';
 import { findMap, toReadoutDef, type ControlMap, type RadioEntry, type ReadoutEntry } from '../config/controlMap';
 
@@ -69,7 +69,7 @@ export class ReadoutEngine extends EventEmitter<{ changed: [] }> {
   private radioEntry(): RadioEntry | undefined { return this.map?.radio; }
 
   private watched(): Set<string> {
-    const s = new Set(this.readouts().map(r => r.read));
+    const s = new Set(this.readouts().flatMap(r => [r.read, r.dashes, r.dot].filter((x): x is string => !!x)));
     const r = this.radioEntry();
     if (r) for (const rpn of [r.comActive, r.comStandby, r.squawk]) s.add(rpn);
     return s;
@@ -81,8 +81,13 @@ export class ReadoutEngine extends EventEmitter<{ changed: [] }> {
 
   view(): ReadoutsState {
     const values: Record<string, number | null> = {};
-    for (const r of this.readouts()) values[r.id] = this.val(r.read);
-    return { defs: this.readouts().map(toReadoutDef), values };
+    const display: Record<string, ReadoutDisplay> = {};
+    const on = (rpn: string | undefined) => rpn !== undefined && (this.val(rpn) ?? 0) !== 0;
+    for (const r of this.readouts()) {
+      values[r.id] = this.val(r.read);
+      if (r.dashes || r.dot) display[r.id] = { dashes: on(r.dashes), dot: on(r.dot) };
+    }
+    return { defs: this.readouts().map(toReadoutDef), values, display };
   }
 
   /** Raw value of one readout, e.g. 'fcu_alt' for the "1000 to go" callout. */

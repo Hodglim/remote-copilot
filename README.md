@@ -276,7 +276,8 @@ coloured for 8 seconds, then dimmed. **Earlier** lists the last dozen. It covers
   1.5% of take-off fuel below plan, red when EFOB drops under reserve + alternate. Needs SimBrief's fuel plan
   and a reasonable match to the route (more than 60 nm off the route shows nothing).
 - **FCU** - selected speed, heading, altitude and V/S, plus AP and A/THR. A small amber **?** means that
-  readout isn't verified yet.
+  readout isn't verified yet. Like the real FCU it can show `---` and the managed dot `•`, once the
+  `dashes` / `dot` reads are mapped for that window (see the comment above `readouts` in the A380 file).
 - **Master warning / caution** - lit and flashing like the real thing, once their L-vars are mapped.
 
 **Briefing tab.** V1/VR/V2, F/S/green dot, VAPP, baro minimums and transition altitude/level. V-speeds

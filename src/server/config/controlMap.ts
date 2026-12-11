@@ -13,6 +13,10 @@ export interface ControlEntry {
 }
 export interface ReadoutEntry {
   id: string; label: string; group: string; format: ReadoutFormat; read: string; verified: boolean; notes?: string;
+  /** Non-zero = the cockpit window shows dashes instead of the number (e.g. managed SPD/HDG, V/S not selected). */
+  dashes?: string;
+  /** Non-zero = the cockpit window shows the managed dot. */
+  dot?: string;
   alert?: 'warning' | 'caution';
 }
 /** COM1 + transponder. Templates: {hz} {khz} {mhz} (standby freq), {bcd} {code} (squawk). */
@@ -59,6 +63,7 @@ const mapSchema = z.object({
     format: z.enum(['speed', 'heading', 'altitude', 'vs', 'flag', 'number']),
     read: z.string().min(1), verified: z.boolean().default(false), notes: z.string().optional(),
     alert: z.enum(['warning', 'caution']).optional(),
+    dashes: z.string().min(1).optional(), dot: z.string().min(1).optional(),
   })).optional(),
   radio: z.object({
     comActive: z.string().min(1), comStandby: z.string().min(1), comStandbySet: z.string().min(1), comSwap: z.string().min(1),

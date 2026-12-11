@@ -62,4 +62,18 @@ describe('ReadoutEngine with the mock aircraft', () => {
     expect(eng.radioCommand({ action: 'swap' })).toMatchObject({ ok: false });
     await sim.stop();
   });
+
+  it('reports when an FCU window shows dashes or the managed dot', async () => {
+    const sim = new MockSim({ profile: 'full', route: null });
+    const eng = new ReadoutEngine(sim, loadControlMaps());
+    sim.start();
+    await sim.execute('0 (>L:MOCK_FCU_SPD_MANAGED)');
+    expect(eng.view().display?.fcu_spd).toEqual({ dashes: false, dot: false });
+    await sim.execute('1 (>L:MOCK_FCU_SPD_MANAGED)');
+    expect(eng.view().display?.fcu_spd).toEqual({ dashes: true, dot: true });
+    expect(eng.view().display?.fcu_alt).toBeUndefined(); // no dashes/dot reads mapped
+    sim.disconnect();
+    expect(eng.view().display?.fcu_spd?.dashes ?? false).toBe(false); // nothing stale left dashed
+    await sim.stop();
+  });
 });

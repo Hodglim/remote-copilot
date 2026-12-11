@@ -55,7 +55,13 @@ export interface Cue { seq: number; at: number; kind: CueKind; text: string; det
 
 export type ReadoutFormat = 'speed' | 'heading' | 'altitude' | 'vs' | 'flag' | 'number';
 export interface ReadoutDef { id: string; label: string; format: ReadoutFormat; group: string; verified: boolean; notes?: string; alert?: 'warning' | 'caution' }
-export interface ReadoutsState { defs: ReadoutDef[]; values: Record<string, number | null> }
+/** How an FCU window is drawn: dashes instead of the number, and/or the managed dot. */
+export interface ReadoutDisplay { dashes: boolean; dot: boolean }
+export interface ReadoutsState {
+  defs: ReadoutDef[]; values: Record<string, number | null>;
+  /** Only for readouts with `dashes`/`dot` reads mapped. */
+  display?: Record<string, ReadoutDisplay>;
+}
 
 export interface RadioState {
   available: boolean; verified: boolean; notes?: string;

@@ -124,7 +124,7 @@ limits:
 # Read-only cockpit readouts. MockSim drives these L-vars from its flight profile.
 # Try the master lights on the mapping page: "1 (>L:MOCK_MASTER_CAUTION)" / "0 (>L:MOCK_MASTER_CAUTION)".
 readouts:
-  - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(L:MOCK_FCU_SPD)", verified: true }
+  - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(L:MOCK_FCU_SPD)", dashes: "(L:MOCK_FCU_SPD_MANAGED)", dot: "(L:MOCK_FCU_SPD_MANAGED)", verified: true }
   - { id: fcu_hdg, label: HDG, group: FCU, format: heading, read: "(L:MOCK_FCU_HDG)", verified: true }
   - { id: fcu_alt, label: ALT, group: FCU, format: altitude, read: "(L:MOCK_FCU_ALT)", verified: true }
   - { id: fcu_vs, label: V/S, group: FCU, format: vs, read: "(L:MOCK_FCU_VS)", verified: true }
