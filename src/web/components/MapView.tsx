@@ -80,8 +80,10 @@ export function MapView({ route, telemetry, send }: Props) {
     const latlngs = pts.map((p) => [p.lat, p.lon] as L.LatLngTuple);
     L.polyline(latlngs, { color: '#3ddc84', weight: 3, opacity: 0.85 }).addTo(layer);
     for (const f of r.fixes) {
-      L.circleMarker([f.lat, f.lon], { radius: 3, color: '#3ddc84', fillColor: '#0b0f14', fillOpacity: 1, weight: 2 }).addTo(layer);
-      L.marker([f.lat, f.lon], { icon: labelIcon(f.ident, 'fix'), interactive: false, keyboard: false }).addTo(layer);
+      const vnav = f.ident === 'TOC' || f.ident === 'TOD';
+      const color = vnav ? '#c792ea' : '#3ddc84';
+      L.circleMarker([f.lat, f.lon], { radius: vnav ? 5 : 3, color, fillColor: '#0b0f14', fillOpacity: 1, weight: 2 }).addTo(layer);
+      L.marker([f.lat, f.lon], { icon: labelIcon(f.ident, vnav ? 'fix vnav' : 'fix'), interactive: false, keyboard: false }).addTo(layer);
     }
     for (const p of [r.origin, r.destination]) {
       L.circleMarker([p.lat, p.lon], { radius: 6, color: '#5ad1ff', fillColor: '#5ad1ff', fillOpacity: 0.9, weight: 2 }).addTo(layer);

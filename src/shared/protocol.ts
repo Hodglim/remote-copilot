@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AppState } from './types';
+import { BRIEFING_FIELDS, type AppState, type BriefingField } from './types';
 
 export type ServerMsg =
   | { type: 'snapshot'; state: AppState }
@@ -14,7 +14,10 @@ export type ClientMsg =
   | { type: 'resetChecklists' }
   | { type: 'reloadRoute' }
   | { type: 'mapWatch'; rpns: string[] }
-  | { type: 'mapExec'; rpn: string };
+  | { type: 'mapExec'; rpn: string }
+  | { type: 'setBriefing'; field: BriefingField; value: number | null }
+  | { type: 'pa'; id: string }
+  | { type: 'radio'; action: 'setStandby' | 'setSquawk' | 'swap'; value?: string };
 
 const clientMsgSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setControl'), id: z.string(), value: z.string() }),
@@ -24,6 +27,9 @@ const clientMsgSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('reloadRoute') }),
   z.object({ type: z.literal('mapWatch'), rpns: z.array(z.string()) }),
   z.object({ type: z.literal('mapExec'), rpn: z.string() }),
+  z.object({ type: z.literal('setBriefing'), field: z.enum(BRIEFING_FIELDS), value: z.number().finite().nullable() }),
+  z.object({ type: z.literal('pa'), id: z.string().max(40) }),
+  z.object({ type: z.literal('radio'), action: z.enum(['setStandby', 'setSquawk', 'swap']), value: z.string().max(12).optional() }),
 ]);
 
 /** Returns null on bad JSON, unknown type, or wrong field types. */

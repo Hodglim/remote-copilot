@@ -5,7 +5,8 @@ import { loadChecklists, type ChecklistDef } from './config/checklists';
 import { MockSim } from './sim/mockSim';
 import { SimConnectSim } from './sim/simconnectSim';
 import type { SimSource } from './sim/simSource';
-import { fetchRoute } from './simbrief/simbrief';
+import { readFileSync } from 'node:fs';
+import { fetchRoute, parseOfp } from './simbrief/simbrief';
 import { createMappingApi } from './mapping/mappingApi';
 import { buildServer } from './server';
 
@@ -20,13 +21,22 @@ async function main(): Promise<void> {
   if (existsSync(CHECKLISTS_PATH)) checklists = loadChecklists(CHECKLISTS_PATH);
   else console.warn(`${CHECKLISTS_PATH} not found; starting with no checklists.`);
 
+  // Mock mode flies a whole flight (MOCK_PROFILE=cruise for the old level loop); MOCK_RATE=10 runs it 10x faster.
+  const rate = Number(process.env.MOCK_RATE ?? '1');
   const mockSim = mock
-    ? new MockSim(process.env.MOCK_DROP ? { dropWritesMatching: new RegExp(process.env.MOCK_DROP) } : {})
+    ? new MockSim({
+      ...(process.env.MOCK_DROP ? { dropWritesMatching: new RegExp(process.env.MOCK_DROP) } : {}),
+      profile: process.env.MOCK_PROFILE === 'cruise' ? 'cruise' : 'full',
+      rate: Number.isFinite(rate) && rate > 0 ? rate : 1,
+    })
     : null;
   const sim: SimSource = mockSim ?? new SimConnectSim();
   const app = await buildServer({
     config, sim, maps, checklists, mapping: createMappingApi(),
-    fetchRoute: (u) => fetchRoute(u),
+    // SIMBRIEF_FILE=path/to/ofp.json uses a saved OFP instead of SimBrief (offline practice, demos).
+    fetchRoute: process.env.SIMBRIEF_FILE
+      ? async () => parseOfp(JSON.parse(readFileSync(process.env.SIMBRIEF_FILE!, 'utf8')))
+      : (u) => fetchRoute(u),
     onRouteChange: (r) => mockSim?.setRoute(r),
   });
 

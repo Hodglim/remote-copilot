@@ -50,6 +50,7 @@ export class ControlEngine extends EventEmitter<{ changed: [] }> {
 
   mapId(): string | null { return this.map?.id ?? null; }
   columns(): string[][] | undefined { return this.map?.columns; }
+  limits(): ControlMap['limits'] { return this.map?.limits; }
   defs(): ControlDef[] { return this.defList; }
   states(): Record<string, ControlState> { return this.stateMap; }
   valueOf(id: string): string | null { return this.stateMap[id]?.value ?? null; }

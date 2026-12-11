@@ -41,3 +41,16 @@ describe('applyServerMsg', () => {
     expect(applyServerMsg(null, { type: 'update', partial: { sim: 'disconnected' } })).toBeNull();
   });
 });
+
+import { parseClientMsg as parsePm } from '../../src/shared/protocol';
+describe('PM client messages', () => {
+  it('accepts briefing, PA and radio; rejects bad fields', () => {
+    expect(parsePm(JSON.stringify({ type: 'setBriefing', field: 'v1', value: 140 }))).not.toBeNull();
+    expect(parsePm(JSON.stringify({ type: 'setBriefing', field: 'v1', value: null }))).not.toBeNull();
+    expect(parsePm(JSON.stringify({ type: 'setBriefing', field: 'nope', value: 1 }))).toBeNull();
+    expect(parsePm(JSON.stringify({ type: 'pa', id: 'x' }))).not.toBeNull();
+    expect(parsePm(JSON.stringify({ type: 'radio', action: 'swap' }))).not.toBeNull();
+    expect(parsePm(JSON.stringify({ type: 'radio', action: 'setStandby', value: '121.800' }))).not.toBeNull();
+    expect(parsePm(JSON.stringify({ type: 'radio', action: 'explode' }))).toBeNull();
+  });
+});

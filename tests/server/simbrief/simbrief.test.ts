@@ -61,3 +61,42 @@ describe('simbrief', () => {
     await expect(p).rejects.toBeInstanceOf(SimbriefError);
   });
 });
+
+describe('simbrief flight plan extras', () => {
+  const full = JSON.parse(readFileSync('tests/fixtures/simbrief-ofp-full.json', 'utf8'));
+  it('parses weights, fuel, weather, TOC/TOD and TLR speeds for the planned runway', () => {
+    const p = parseOfp(full).plan!;
+    expect(p.callsign).toBe('BAW107');
+    expect(p.cruiseAltFt).toBe(36000);
+    expect(p.originRunway).toBe('27R');
+    expect(p.transAltFt).toBe(6000);
+    expect(p.transLevelFt).toBe(14000);
+    expect(p.units).toBe('kg');
+    expect(p.fuel).toEqual({ block: 120500, takeoff: 119800, landing: 14200, reserve: 4300, alternate: 3900 });
+    expect(p.weights.tow).toBe(469800);
+    expect(p.toc?.ident).toBe('TOC');
+    expect(p.tod?.lat).toBe(28);
+    expect(p.weather.destMetar).toContain('OMDB');
+    expect(p.weather.originTaf).toBeNull();
+    expect(p.vspeeds).toEqual({ v1: 143, vr: 148, v2: 153, flaps: 'CONF 2' });
+  });
+  it('builds a fuel profile from take-off fuel to landing fuel with growing distance', () => {
+    const prof = parseOfp(full).plan!.fuelProfile;
+    expect(prof[0]).toMatchObject({ ident: 'EGLL', distNm: 0, fuelKg: 119800 });
+    expect(prof.at(-1)).toMatchObject({ ident: 'OMDB', fuelKg: 14200 });
+    expect(prof.at(-1)!.distNm).toBeGreaterThan(2500);
+    for (let i = 1; i < prof.length; i++) expect(prof[i]!.distNm).toBeGreaterThanOrEqual(prof[i - 1]!.distNm);
+  });
+  it('converts pounds to kg', () => {
+    const j = structuredClone(full);
+    j.params.units = 'lbs';
+    expect(parseOfp(j).plan!.fuel.takeoff).toBeCloseTo(119800 * 0.45359237);
+    expect(parseOfp(j).plan!.units).toBe('lb');
+  });
+  it('a minimal OFP still parses with empty extras', () => {
+    const p = parseOfp(fixture).plan!;
+    expect(p.fuelProfile).toEqual([]);
+    expect(p.vspeeds).toBeNull();
+    expect(p.callsign).toBe('BAW107'); // airline + flight number fallback
+  });
+});

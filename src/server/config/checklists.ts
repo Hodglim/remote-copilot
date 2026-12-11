@@ -6,7 +6,7 @@ import type { Telemetry } from '../../shared/types';
 export type AutoCheck = { control: string; equals: string[] } | { telemetry: keyof Telemetry; min?: number; max?: number };
 export interface ChecklistDef { id: string; title: string; items: { challenge: string; response: string; autoCheck?: AutoCheck }[] }
 
-const telemetryKeys = { altFt: 1, hdgDeg: 1, iasKt: 1, vsFpm: 1, gsKt: 1, lat: 1, lon: 1, trackDeg: 1 } satisfies Record<keyof Telemetry, 1>;
+const telemetryKeys = { altFt: 1, hdgDeg: 1, iasKt: 1, vsFpm: 1, gsKt: 1, lat: 1, lon: 1, trackDeg: 1, aglFt: 1, onGround: 1, fuelKg: 1 } satisfies Record<keyof Telemetry, 1>;
 const TelemetryKey = z.enum(Object.keys(telemetryKeys) as [keyof Telemetry, ...(keyof Telemetry)[]]);
 
 const controlCheck = z.object({

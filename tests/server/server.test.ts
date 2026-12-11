@@ -399,4 +399,71 @@ describe('server', () => {
     const api = await app.inject({ method: 'GET', url: '/api/nothing', headers: { cookie } });
     expect(api.statusCode).toBe(404);
   });
+
+  describe('PM features', () => {
+    const send = (c: Client, m: unknown) => c.ws.send(JSON.stringify(m));
+    const upd = (key: keyof AppState) => (m: ServerMsg) => m.type === 'update' && key in m.partial;
+
+    it('snapshot carries briefing, cues, readouts, radio and aircraft limits', async () => {
+      await start();
+      const c = await connect();
+      const m = await c.waitFor((x) => x.type === 'snapshot');
+      if (m.type !== 'snapshot') throw new Error('unreachable');
+      expect(m.state.briefing?.v1).toBeNull();
+      expect(m.state.cues).toEqual([]);
+      expect(m.state.readouts?.defs.map(d => d.id)).toContain('fcu_alt');
+      expect(m.state.radio).toMatchObject({ available: true, comActive: 118.7 });
+      expect(m.state.controls.limits?.vfe.FULL).toBe(182);
+    });
+
+    it('briefing edits broadcast to everyone; out-of-range values are refused', async () => {
+      await start();
+      const a = await connect(), b = await connect();
+      await a.waitFor((x) => x.type === 'snapshot'); await b.waitFor((x) => x.type === 'snapshot');
+      send(a, { type: 'setBriefing', field: 'v1', value: 142.4 });
+      const m = await b.waitFor(upd('briefing'));
+      if (m.type !== 'update') throw new Error('unreachable');
+      expect(m.partial.briefing?.v1).toBe(142);
+      send(a, { type: 'setBriefing', field: 'vapp', value: 20 });
+      expect(await a.waitFor((x) => x.type === 'error')).toMatchObject({ message: 'vapp must be between 90 and 220' });
+    });
+
+    it('prefills empty briefing fields from the flight plan', async () => {
+      await start();
+      routeImpl = async () => ({ ...ROUTE1, plan: { transAltFt: 6000, transLevelFt: 7000, vspeeds: { v1: 140, vr: 145, v2: 150, flaps: null } } as never });
+      const c = await connect();
+      await c.waitFor((x) => x.type === 'snapshot');
+      send(c, { type: 'setBriefing', field: 'v1', value: 133 });
+      await c.waitFor(upd('briefing'));
+      send(c, { type: 'reloadRoute' });
+      const m = await c.waitFor((x) => x.type === 'update' && x.partial.briefing?.transAltFt === 6000);
+      if (m.type !== 'update') throw new Error('unreachable');
+      expect(m.partial.briefing).toMatchObject({ v1: 133, vr: 145, v2: 150, transLevelFt: 7000 });
+    });
+
+    it('PA announcements become cues on every dashboard', async () => {
+      await start();
+      const a = await connect(), b = await connect();
+      await a.waitFor((x) => x.type === 'snapshot'); await b.waitFor((x) => x.type === 'snapshot');
+      send(a, { type: 'pa', id: 'prepare-landing' });
+      const m = await b.waitFor(upd('cues'));
+      if (m.type !== 'update') throw new Error('unreachable');
+      expect(m.partial.cues?.[0]).toMatchObject({ kind: 'pa', pa: 'prepare-landing:double', speech: 'Cabin crew, prepare for landing.', seq: 1 });
+      expect(m.partial.cues).toHaveLength(1);
+      send(a, { type: 'pa', id: 'nope' });
+      expect(await a.waitFor((x) => x.type === 'error')).toMatchObject({ message: 'Unknown announcement "nope"' });
+    });
+
+    it('radio commands reach the sim and the readback is broadcast', async () => {
+      await start();
+      const c = await connect();
+      await c.waitFor((x) => x.type === 'snapshot');
+      send(c, { type: 'radio', action: 'setStandby', value: '119.725' });
+      await c.waitFor((x) => x.type === 'update' && x.partial.radio?.comStandby === 119.725);
+      send(c, { type: 'radio', action: 'swap' });
+      await c.waitFor((x) => x.type === 'update' && x.partial.radio?.comActive === 119.725);
+      send(c, { type: 'radio', action: 'setStandby', value: '99' });
+      expect(await c.waitFor((x) => x.type === 'error')).toMatchObject({ message: 'Frequency must be 118.000-136.990' });
+    });
+  });
 });

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import type { Capability, ControlDef, ControlKind, Requirement } from '../../shared/types';
+import type { AircraftLimits, Capability, ControlDef, ControlKind, ReadoutDef, ReadoutFormat, Requirement } from '../../shared/types';
 
 export interface PositionDef { value: string; label: string; raw?: number | [number, number]; set?: string; requires?: Requirement }
 export interface ControlEntry {
@@ -11,8 +11,22 @@ export interface ControlEntry {
   /** Readout shown as a status line under this control id. */
   attachTo?: string;
 }
+export interface ReadoutEntry {
+  id: string; label: string; group: string; format: ReadoutFormat; read: string; verified: boolean; notes?: string;
+  /** Non-zero = the cockpit window shows dashes instead of the number (e.g. managed SPD/HDG, V/S not selected). */
+  dashes?: string;
+  /** Non-zero = the cockpit window shows the managed dot. */
+  dot?: string;
+  alert?: 'warning' | 'caution';
+}
+/** COM1 + transponder. Templates: {hz} {khz} {mhz} (standby freq), {bcd} {code} (squawk). */
+export interface RadioEntry {
+  comActive: string; comStandby: string; comStandbySet: string; comSwap: string;
+  squawk: string; squawkSet: string; verified: boolean; notes?: string;
+}
 export interface ControlMap {
   id: string; match: string[]; controls: ControlEntry[]; file: string;
+  limits?: AircraftLimits; readouts?: ReadoutEntry[]; radio?: RadioEntry;
   /** Optional dashboard arrangement: columns, each a stack of group names. */
   columns?: string[][];
 }
@@ -43,6 +57,18 @@ const mapSchema = z.object({
   match: z.array(z.string().refine(s => s.trim().length > 0, 'match entries must not be empty')).min(1),
   controls: z.array(control),
   columns: z.array(z.array(z.string().min(1)).min(1)).optional(),
+  limits: z.object({ vfe: z.record(z.string(), z.number().positive()), notes: z.string().optional() }).optional(),
+  readouts: z.array(z.object({
+    id: z.string().min(1), label: z.string(), group: z.string().default('FCU'),
+    format: z.enum(['speed', 'heading', 'altitude', 'vs', 'flag', 'number']),
+    read: z.string().min(1), verified: z.boolean().default(false), notes: z.string().optional(),
+    alert: z.enum(['warning', 'caution']).optional(),
+    dashes: z.string().min(1).optional(), dot: z.string().min(1).optional(),
+  })).optional(),
+  radio: z.object({
+    comActive: z.string().min(1), comStandby: z.string().min(1), comStandbySet: z.string().min(1), comSwap: z.string().min(1),
+    squawk: z.string().min(1), squawkSet: z.string().min(1), verified: z.boolean().default(false), notes: z.string().optional(),
+  }).optional(),
 });
 
 function validateMap(m: z.infer<typeof mapSchema>, file: string): void {
@@ -79,6 +105,11 @@ function validateMap(m: z.infer<typeof mapSchema>, file: string): void {
       throw new Error(`${file}: control "${c.id}" has attachTo "${c.attachTo}", which is not another control in this map`);
     }
   }
+  const readoutIds = new Set<string>();
+  for (const r of m.readouts ?? []) {
+    if (readoutIds.has(r.id)) throw new Error(`${file}: duplicate readout id "${r.id}"`);
+    readoutIds.add(r.id);
+  }
   if (m.columns) {
     const groups = new Set(m.controls.map(c => c.group));
     const seen = new Set<string>();
@@ -106,7 +137,7 @@ export function loadControlMaps(dir = 'config/aircraft'): ControlMap[] {
       throw new Error(`${file}: invalid control map: ${msg}`);
     }
     validateMap(r.data, file);
-    return { ...r.data, controls: r.data.controls as ControlEntry[], file };
+    return { ...r.data, controls: r.data.controls as ControlEntry[], readouts: r.data.readouts as ReadoutEntry[] | undefined, file };
   });
 }
 
@@ -131,4 +162,11 @@ export function findMap(maps: ControlMap[], title: string | null): ControlMap | 
   if (title === null) return null;
   const t = title.toLowerCase();
   return maps.find(m => m.match.some(s => t.includes(s.toLowerCase()))) ?? null;
+}
+
+export function toReadoutDef(r: ReadoutEntry): ReadoutDef {
+  const d: ReadoutDef = { id: r.id, label: r.label, format: r.format, group: r.group, verified: r.verified };
+  if (r.notes !== undefined) d.notes = r.notes;
+  if (r.alert !== undefined) d.alert = r.alert;
+  return d;
 }
