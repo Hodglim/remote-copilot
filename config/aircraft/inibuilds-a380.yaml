@@ -278,13 +278,15 @@ limits:
 # do not drive - expect some to read 0 or stay blank. Check each one on the mapping page with "Try an RPN"
 # (it shows the live value), and swap in an INI_ L-var if you find a better one. Set verified: true when happy.
 # Optional per FCU entry: dashes: "<rpn>" (non-zero = the window shows dashes, e.g. managed SPD/HDG, V/S not
-# selected) and dot: "<rpn>" (non-zero = the managed dot), e.g. dashes: "(L:FIND_ME)", dot: "(L:FIND_ME)".
+# selected) and dot: "<rpn>" (non-zero = the managed dot). L:INI_FCU_SPD/HDG/VS_DASHED read 1 when the window
+# shows dashes (found 2026-12-11); SPD/HDG are only dashed when managed, so they also drive the dot.
+# No managed-ALT variable found yet, so ALT has no dot.
 readouts:
-  - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(A:AUTOPILOT AIRSPEED HOLD VAR, knots)", verified: true }
-  - { id: fcu_hdg, label: HDG, group: FCU, format: heading, read: "(A:AUTOPILOT HEADING LOCK DIR, degrees)", verified: true }
+  - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(A:AUTOPILOT AIRSPEED HOLD VAR, knots)", dashes: "(L:INI_FCU_SPD_DASHED)", dot: "(L:INI_FCU_SPD_DASHED)", verified: true }
+  - { id: fcu_hdg, label: HDG, group: FCU, format: heading, read: "(A:AUTOPILOT HEADING LOCK DIR, degrees)", dashes: "(L:INI_FCU_HDG_DASHED)", dot: "(L:INI_FCU_HDG_DASHED)", verified: true }
   # Airbus add-ons often keep the FCU altitude in index 3; try :1 or no index if this stays 0.
   - { id: fcu_alt, label: ALT, group: FCU, format: altitude, read: "(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)", verified: true }
-  - { id: fcu_vs, label: V/S, group: FCU, format: vs, read: "(A:AUTOPILOT VERTICAL HOLD VAR, feet/minute)", verified: true }
+  - { id: fcu_vs, label: V/S, group: FCU, format: vs, read: "(A:AUTOPILOT VERTICAL HOLD VAR, feet/minute)", dashes: "(L:INI_FCU_VS_DASHED)", verified: true }
   # AUTOPILOT MASTER doesn't follow the iniBuilds A380. Don't use (B:AIRLINER_FCU_AP_1): it tracks the
   # push-button, not the autopilot, so a sidestick disconnect leaves it at 1. L:INI_AP1_ON / L:INI_AP2_ON
   # found 2026-12-11. AP lights if AP1 or AP2 is engaged.
