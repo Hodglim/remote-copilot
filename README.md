@@ -9,8 +9,10 @@ A password-protected web dashboard, served from your PC, that lets a friend fly 
   press moves the switch in your cockpit, and what you move in the cockpit shows up on their screen,
 - the normal checklists, shared between you,
 - **Pilot Monitoring aids** (section 8): callout prompts ("100 knots", "V1", "Positive climb", stable-approach
-  gates, "Minimum"...), flap speed limits, fuel against the SimBrief plan, an FCU mirror, a shared briefing
-  card, a COM1/transponder panel and cabin announcements.
+  gates, "Minimum"...) with a soft chime, flap speed limits, fuel against the SimBrief plan, an FCU mirror, a
+  shared briefing card, a COM1/transponder panel and cabin announcements,
+- **charts and taxi help**: links to free ChartFox charts for your airports, and an airport diagram on the
+  map (runways, named taxiways, stands) under the moving aircraft.
 
 You keep talking over Google Meet as usual. Your friend installs nothing.
 
@@ -196,7 +198,7 @@ Restart `npm start` after editing them by hand.
 - **PM extras in the control map** (optional, all three): `limits.vfe` (flap limit speeds per flaps
   position, for the flap tile), `readouts` (read-only values: the FCU strip and master warning/caution) and
   `radio` (COM1 + transponder reads and the commands that set them). See the end of
-  `inibuilds-a380.yaml` - every entry there is a first guess and marked `verified: false` until you check it.
+  `inibuilds-a380.yaml` - all checked in the cockpit except master warning/caution, which are still to be found.
 
 Indentation matters in YAML (use spaces, not tabs). If you break a file, `npm start` stops with a
 message naming the file and the problem.
@@ -241,21 +243,28 @@ They only play on a dashboard with *Play cabin announcements* ticked (Comms tab,
 when opened at http://localhost:8080. Browsers block sound until you've clicked the page once, so click
 anywhere after opening it. The voice is your browser's built-in speech (Edge/Chrome on Windows sound best).
 
-**FCU strip or radio shows dashes / 0**
-Those reads are standard MSFS variables that the iniBuilds A380 may not use. See section 8,
-*Checking the readouts and radio*.
+**FCU strip shows `---`**
+That's normal: like the cockpit FCU, SPD and HDG show dashes when managed, and V/S shows dashes until you
+pull it. If a value shows 0 or `—` while the cockpit shows a number, its variable is wrong - see section 8,
+*Finding a variable*.
+
+**No airport diagram on the map**
+The first fetch for a big airport can take 30 seconds or more, and OpenStreetMap's free Overpass service is
+sometimes busy - reload the page a minute later. Some small airfields simply have no taxiway data in
+OpenStreetMap.
 
 ## 8. Pilot Monitoring aids
 
 Everything here is shared: both screens show the same prompts and values, and either of you can edit
-the briefing or press a call.
+the briefing or make a cabin announcement.
 
 **Callout bar** (the wide strip under the header). Shows what the PM should say or do right now, big and
 coloured for 8 seconds, then dimmed. **Earlier** lists the last dozen. It covers:
 
 - Takeoff: *100 knots*, *V1*, *Rotate* (V1/VR from the briefing), *Positive climb* - with *Gear UP on PF command*
   if the gear is still down - and *Stop - rejected takeoff* if you abort after 100 kt.
-- Climb: *F speed* / *S speed* flap reminders (if F and S are in the briefing), *Transition altitude - Baro STD*,
+- Climb: *F speed* / *S speed* flap reminders (if F and S are in the briefing; only on the climb after take-off
+  or a go-around, never while configuring for landing), *Transition altitude - Baro STD*,
   *Passing 10,000 - Landing lights OFF* (only if they're on), and *1000 to go* towards the FCU altitude
   (needs the `fcu_alt` readout working).
 - Descent: *Transition level - Baro QNH*, *Passing 10,000 - Landing lights ON* (only if they're off).
@@ -275,14 +284,17 @@ coloured for 8 seconds, then dimmed. **Earlier** lists the last dozen. It covers
   the fuel you'll land with if today's difference holds, against reserve + alternate. Amber when more than
   1.5% of take-off fuel below plan, red when EFOB drops under reserve + alternate. Needs SimBrief's fuel plan
   and a reasonable match to the route (more than 60 nm off the route shows nothing).
-- **FCU** - selected speed, heading, altitude and V/S, plus AP and A/THR. A small amber **?** means that
-  readout isn't verified yet. Like the real FCU it can show `---` and the managed dot `•`, once the
-  `dashes` / `dot` reads are mapped for that window (see the comment above `readouts` in the A380 file).
+- **FCU** - selected speed, heading, altitude and V/S, plus AP (lit if AP1 or AP2 is engaged) and A/THR,
+  following the cockpit through disconnects. Like the real FCU, SPD/HDG show `---` when managed and V/S
+  shows `-----` until pulled. A small amber **?** means a readout isn't verified yet. (The control-map YAML also supports
+  a managed dot `•` per window - `dot:` in the YAML - but the A380 file doesn't use it.)
 - **Master warning / caution** - lit and flashing like the real thing, once their L-vars are mapped.
 
 **Briefing tab.** V1/VR/V2, F/S/green dot, VAPP, baro minimums and transition altitude/level. V-speeds
 come from SimBrief's takeoff performance when it made some for your runway; transition values from the
-plan. A field you've typed in is never overwritten by **Reload route**. Below: flight number, runways,
+plan. A field you've typed in is never overwritten by **Reload route** (top right of the map), which fetches
+your latest SimBrief plan. F, S and green dot aren't in SimBrief - type them from the FMS take-off
+performance page. Below: flight number, runways,
 weights, fuel figures and the METAR/TAF from planning time.
 
 **Comms tab.**
@@ -306,23 +318,24 @@ map) to see runways, taxiways and stands from OpenStreetMap: outlines from zoom 
 black, like the signs) and runway ends from zoom 15, stand numbers from zoom 16, with the aircraft moving
 over it while you taxi. The first time an airport is used, the server fetches it from OpenStreetMap's
 Overpass service - a big airport can take 30 seconds or more, and the free service is sometimes busy - then
-keeps a copy in `cacheirports` so it's instant afterwards. Small airfields may have little or no taxiway data.
+keeps a copy in `cache\airports` so it's instant afterwards. Small airfields may have little or no taxiway data.
 
-### Checking the readouts and radio (iniBuilds A380)
+### Finding a variable (iniBuilds A380)
 
-The FCU readouts and radio entries at the end of `config\aircraft\inibuilds-a380.yaml` are standard MSFS
-variables - a first guess, untested on this aircraft. To check one:
+Everything in the PM section of `config\aircraft\inibuilds-a380.yaml` has been checked in the cockpit except
+master warning/caution (still commented out). When a value doesn't follow the cockpit, or you want to map
+something new:
 
-1. With the sim running, open the mapping page (section 5) and pick any control. Paste the readout's `read`
-   (e.g. `(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)`) into **Try an RPN** and click **Add as read** - it joins
-   the list of reads with its live value. Turn the FCU knob and watch it. (Don't save that control - you're
-   only borrowing the page to see the value.)
-2. If it follows the cockpit, set `verified: true` on that readout and restart `npm start`.
-3. If it doesn't, look for an `INI_` L-var that does (HubHop lists many) and use that instead.
-
-For the radio: type a standby frequency in the Comms tab and see if the A380's radio panel changes;
-then try the swap and a squawk. Master warning/caution have no standard variable at all - they're
-commented out until you find the iniBuilds L-vars.
+1. **Find candidates** in the sim: turn on Developer Mode, open **Tools > Behaviors**, hover over the
+   switch or light and press **Ctrl+G**, then use the **Variables** tab (filter by name, e.g. `ATHR`) and
+   watch which value changes as you operate it. iniBuilds variables start `INI_`.
+2. **Check it from the dashboard**: open the mapping page (section 5), pick any control, paste the read
+   (e.g. `(L:INI_AP1_ON)`) into **Try an RPN** and click **Add as read** to see its live value. (Don't save
+   that control - you're only borrowing the page.)
+3. **Pick the variable that follows the light or display, not the button.** Input events such as
+   `B:AIRLINER_FCU_AP_1` track the push-button, so they go out of step when the autopilot is disconnected
+   another way (sidestick or thrust-lever button). Always test a disconnect.
+4. Put it in the YAML, set `verified: true`, and restart `npm start`.
 
 ## For developers
 
