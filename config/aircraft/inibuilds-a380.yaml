@@ -278,11 +278,11 @@ limits:
 # do not drive - expect some to read 0 or stay blank. Check each one on the mapping page with "Try an RPN"
 # (it shows the live value), and swap in an INI_ L-var if you find a better one. Set verified: true when happy.
 readouts:
-  - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(A:AUTOPILOT AIRSPEED HOLD VAR, knots)", verified: false }
-  - { id: fcu_hdg, label: HDG, group: FCU, format: heading, read: "(A:AUTOPILOT HEADING LOCK DIR, degrees)", verified: false }
+  - { id: fcu_spd, label: SPD, group: FCU, format: speed, read: "(A:AUTOPILOT AIRSPEED HOLD VAR, knots)", verified: true }
+  - { id: fcu_hdg, label: HDG, group: FCU, format: heading, read: "(A:AUTOPILOT HEADING LOCK DIR, degrees)", verified: true }
   # Airbus add-ons often keep the FCU altitude in index 3; try :1 or no index if this stays 0.
-  - { id: fcu_alt, label: ALT, group: FCU, format: altitude, read: "(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)", verified: false }
-  - { id: fcu_vs, label: V/S, group: FCU, format: vs, read: "(A:AUTOPILOT VERTICAL HOLD VAR, feet/minute)", verified: false }
+  - { id: fcu_alt, label: ALT, group: FCU, format: altitude, read: "(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)", verified: true }
+  - { id: fcu_vs, label: V/S, group: FCU, format: vs, read: "(A:AUTOPILOT VERTICAL HOLD VAR, feet/minute)", verified: true }
   # AUTOPILOT MASTER doesn't follow the iniBuilds A380. Don't use (B:AIRLINER_FCU_AP_1): it tracks the
   # push-button, not the autopilot, so a sidestick disconnect leaves it at 1. L:INI_AP1_ON / L:INI_AP2_ON
   # found 2026-12-11. AP lights if AP1 or AP2 is engaged.
@@ -306,5 +306,5 @@ radio:
   comSwap: "(>K:COM_STBY_RADIO_SWAP)"
   squawk: "(A:TRANSPONDER CODE:1, number)"
   squawkSet: "{bcd} (>K:XPNDR_SET)"
-  verified: false
-  notes: "Standard SimVars/K-events - untested on the iniBuilds A380."
+  verified: true
+  notes: "Standard SimVars/K-events. COM1 standby set, swap and squawk confirmed in the cockpit 2026-12-11."
