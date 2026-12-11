@@ -59,17 +59,49 @@ describe('CueEngine climb and descent reminders', () => {
     expect(texts).toContain('1000 to go');
     expect(texts.filter(t => t === '1000 to go')).toHaveLength(1);
   });
-  it('F and S speed reminders in the climb', () => {
+  /** Steps a CueEngine with a flaps lever the test can move. */
+  const flapRun = (briefing: Partial<ReturnType<typeof emptyBriefing>> = { f: 200, s: 230 }) => {
     const flaps = { v: '2' };
     const e = new CueEngine();
-    const b = { ...emptyBriefing(), f: 200, s: 230 };
+    const b = { ...emptyBriefing(), ...briefing };
     const out: string[] = [];
     const step = (t: Partial<Telemetry>) => out.push(...e.update({ t: { ...base, ...t }, briefing: b, control: id => (id === 'flaps' ? flaps.v : id === 'gear' ? 'UP' : null), selectedAltFt: null }).map(c => c.text));
+    const takeoff = () => { step({}); for (const s of roll(0, 170)) step(s); };
+    return { flaps, out, step, takeoff };
+  };
+  it('F and S speed reminders in the climb', () => {
+    const { flaps, out, step, takeoff } = flapRun();
+    takeoff();
     step(air(2000, 1500, { iasKt: 190 }));
     step(air(2500, 1500, { iasKt: 205 }));
     flaps.v = '1';
     step(air(3000, 1500, { iasKt: 235 }));
-    expect(out).toEqual(['Positive climb', 'F speed', 'S speed']);
+    expect(out.filter(t => t.endsWith('speed'))).toEqual(['F speed', 'S speed']);
+  });
+  it('no F/S reminders once clean - e.g. selecting flaps 1 on the approach with a brief climb', () => {
+    const { flaps, out, step, takeoff } = flapRun();
+    takeoff();
+    flaps.v = '0';
+    step(air(5000, 1500, { iasKt: 250 }));       // cleaned up without the reminders firing
+    step(air(4000, -800, { iasKt: 240 }));       // later: approach
+    flaps.v = '1';
+    step(air(3990, 200, { iasKt: 235 }));        // level-off bump with flaps 1 above S
+    flaps.v = '2';
+    step(air(3980, 150, { iasKt: 210 }));        // flaps 2 above F
+    expect(out.filter(t => t.endsWith('speed'))).toEqual([]);
+  });
+  it('a go-around brings the F/S reminders back for the climb-out', () => {
+    const { flaps, out, step, takeoff } = flapRun();
+    takeoff();
+    flaps.v = '0';
+    step(air(5000, 1500, { iasKt: 250 }));
+    flaps.v = '3';
+    for (const agl of [3000, 1500, 900]) step({ onGround: false, altFt: agl + 100, aglFt: agl, vsFpm: -750, iasKt: 150 });
+    step({ onGround: false, altFt: 1300, aglFt: 1200, vsFpm: 1500, iasKt: 160 }); // go around
+    flaps.v = '2';
+    step({ onGround: false, altFt: 2600, aglFt: 2500, vsFpm: 1500, iasKt: 205 });
+    expect(out).toContain('Go around');
+    expect(out.filter(t => t.endsWith('speed'))).toEqual(['F speed']);
   });
 });
 
