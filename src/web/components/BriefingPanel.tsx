@@ -50,10 +50,6 @@ export function BriefingPanel({ briefing, route, online, send }: Props) {
         {FIELDS.map(f => <BriefingInput key={f.field} {...f} value={briefing?.[f.field] ?? null} online={online} send={send} />)}
       </div>
       {plan?.vspeeds && <p class="brf-hint">V-speeds prefilled from SimBrief takeoff data{plan.vspeeds.flaps ? ` (flaps ${plan.vspeeds.flaps})` : ''}.</p>}
-      <div class="brf-actions">
-        <button type="button" class="map-btn" disabled={!online} onClick={() => send({ type: 'reloadRoute' })}>Reload route</button>
-        <span class="brf-hint">Fetches your latest SimBrief plan. Fields you've typed in are kept.</span>
-      </div>
 
       {route && (
         <>
