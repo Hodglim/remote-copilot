@@ -296,6 +296,18 @@ weights, fuel figures and the METAR/TAF from planning time.
   such as *not stable*) so the co-pilot notices a new prompt. On by default everywhere except the sim PC.
   *Play cabin announcements* is the cabin-audio switch described above.
 
+**Charts** (Briefing tab). *DEP*, *ARR* and *ALTN* buttons open that airport's charts on
+[ChartFox](https://chartfox.org) in a new tab: free official charts (airport, SID, STAR, approach) for flight
+simulation. Each of you signs in with your own free ChartFox account. Navigraph charts can't be shared - they're
+licensed to the subscriber.
+
+**Airport diagram** (map). Zoom in on the departure or destination airport (or press **DEP** / **ARR** on the
+map) to see runways, taxiways and stands from OpenStreetMap: outlines from zoom 13, taxiway names (yellow on
+black, like the signs) and runway ends from zoom 15, stand numbers from zoom 16, with the aircraft moving
+over it while you taxi. The first time an airport is used, the server fetches it from OpenStreetMap's
+Overpass service - a big airport can take 30 seconds or more, and the free service is sometimes busy - then
+keeps a copy in `cacheirports` so it's instant afterwards. Small airfields may have little or no taxiway data.
+
 ### Checking the readouts and radio (iniBuilds A380)
 
 The FCU readouts and radio entries at the end of `config\aircraft\inibuilds-a380.yaml` are standard MSFS

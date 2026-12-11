@@ -87,6 +87,14 @@ describe('simbrief flight plan extras', () => {
     expect(prof.at(-1)!.distNm).toBeGreaterThan(2500);
     for (let i = 1; i < prof.length; i++) expect(prof[i]!.distNm).toBeGreaterThanOrEqual(prof[i - 1]!.distNm);
   });
+  it('reads the alternate airport (single, or the first of several)', () => {
+    expect(parseOfp(full).plan!.alternate).toBeNull(); // fixture plans no alternate
+    const j = structuredClone(full);
+    j.alternate = { icao_code: 'OMAA' };
+    expect(parseOfp(j).plan!.alternate).toBe('OMAA');
+    j.alternate = [{ icao_code: 'OMSJ' }, { icao_code: 'OMAA' }];
+    expect(parseOfp(j).plan!.alternate).toBe('OMSJ');
+  });
   it('converts pounds to kg', () => {
     const j = structuredClone(full);
     j.params.units = 'lbs';

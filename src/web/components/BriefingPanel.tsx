@@ -12,6 +12,9 @@ const FIELDS: { field: BriefingField; label: string; unit: string }[] = [
 
 interface Props { briefing: Briefing | null; route: Route | null; online: boolean; send: (m: ClientMsg) => void }
 
+/** Free flight-sim charts (official AIP charts) - each pilot signs in with their own free ChartFox account. */
+export const chartsUrl = (icao: string) => `https://chartfox.org/${encodeURIComponent(icao)}`;
+
 function BriefingInput({ field, label, unit, value, online, send }: { field: BriefingField; label: string; unit: string; value: number | null; online: boolean; send: Props['send'] }) {
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
@@ -54,6 +57,16 @@ export function BriefingPanel({ briefing, route, online, send }: Props) {
 
       {route && (
         <>
+          <h3 class="ctl-group-title">Charts</h3>
+          <div class="chart-links">
+            {([['DEP', route.origin.ident], ['ARR', route.destination.ident], ['ALTN', plan?.alternate ?? null]] as [string, string | null][])
+              .flatMap(([role, icao]) => (icao ? [[role, icao] as const] : []))
+              .map(([role, icao]) => (
+                <a key={role} class="chart-link map-btn" href={chartsUrl(icao)} target="_blank" rel="noopener noreferrer">{role} {icao}</a>
+              ))}
+          </div>
+          <p class="brf-hint">Opens ChartFox (free; sign in with your own account). Airport, SID, STAR and approach charts.</p>
+
           <h3 class="ctl-group-title">Flight plan</h3>
           <dl class="brf-ofp">
             <dt>Flight</dt><dd>{plan?.callsign ?? '—'}</dd>

@@ -30,6 +30,8 @@ export interface FlightPlan {
   callsign: string | null;
   cruiseAltFt: number | null;
   originRunway: string | null; destRunway: string | null;
+  /** First planned alternate airport (ICAO), if any. */
+  alternate: string | null;
   originElevFt: number | null; destElevFt: number | null;
   transAltFt: number | null; transLevelFt: number | null;
   /** Units the OFP was planned in; the dashboard shows fuel/weights in these. */
@@ -43,6 +45,19 @@ export interface FlightPlan {
   vspeeds: { v1: number | null; vr: number | null; v2: number | null; flaps: string | null } | null;
 }
 export interface Route { origin: Point; destination: Point; fixes: Point[]; fetchedAt: string; plan?: FlightPlan }
+
+/** [lat, lon] */
+export type LatLonPair = [number, number];
+/** Airport ground layout from OpenStreetMap, for the taxi diagram on the map. */
+export interface AirportLayout {
+  icao: string;
+  runways: { ref: string | null; widthM: number | null; line: LatLonPair[] }[];
+  /** Taxiways and taxilanes; ref is the name shown to pilots ("A", "B2"), when mapped. */
+  taxiways: { ref: string | null; line: LatLonPair[] }[];
+  aprons: LatLonPair[][];
+  /** Stands/gates that have a number. */
+  stands: { ref: string; lat: number; lon: number }[];
+}
 
 /** Shared briefing values: typed in by either pilot, some prefilled from the OFP. */
 export const BRIEFING_FIELDS = ['v1', 'vr', 'v2', 'vapp', 'f', 's', 'gd', 'minimumsFt', 'transAltFt', 'transLevelFt'] as const;

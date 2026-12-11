@@ -16,7 +16,7 @@ import type { MappingApi, SaveRequest } from './mapping/mappingApi';
 import { createAuth } from './auth/auth';
 import { parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
 import { INVALID_RPN_MESSAGE, validRpn } from '../shared/rpn';
-import { BRIEFING_FIELDS, type AppState, type Briefing, type BriefingField, type Cue, type Result, type Route, type RouteState, type SimStatus, type Telemetry } from '../shared/types';
+import { BRIEFING_FIELDS, type AirportLayout, type AppState, type Briefing, type BriefingField, type Cue, type Result, type Route, type RouteState, type SimStatus, type Telemetry } from '../shared/types';
 
 export interface ServerDeps {
   config: AppConfig;
@@ -27,6 +27,8 @@ export interface ServerDeps {
   webRoot?: string;
   /** Hidden mapping page backend. When absent, mapWatch/mapExec reply "Mapping not available". */
   mapping?: MappingApi;
+  /** Airport ground layouts (OpenStreetMap) for the taxi diagram on the map. */
+  airports?: { get(icao: string): Promise<AirportLayout> };
   /** Called whenever a route is successfully (re)fetched — main.ts feeds it to MockSim. */
   onRouteChange?: (route: Route | null) => void;
 }
@@ -244,6 +246,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         broadcast({ briefing });
       }
       deps.onRouteChange?.(route);
+      // Warm the airport-layout cache: the first OpenStreetMap fetch for a big airport can take 30 s+.
+      for (const icao of [route.origin.ident, route.destination.ident]) deps.airports?.get(icao).catch(() => { /* shown when the map asks */ });
     } catch (e) {
       if (seq !== routeSeq) return;
       routeState = { ...routeState, error: e instanceof Error ? e.message : String(e), loading: false };
@@ -360,6 +364,18 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     send(ws, { type: 'snapshot', state: snapshot() });
     broadcast({ clients: sockets.size }, ws);
   });
+
+  if (deps.airports) {
+    const airports = deps.airports;
+    app.get<{ Params: { icao: string } }>('/api/airport/:icao', async (req, reply) => {
+      try {
+        return await airports.get(req.params.icao);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        return reply.code(msg.startsWith('Invalid') ? 400 : 502).send({ error: msg });
+      }
+    });
+  }
 
   if (deps.mapping) {
     const mapping = deps.mapping;
