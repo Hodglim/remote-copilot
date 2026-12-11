@@ -283,8 +283,15 @@ readouts:
   # Airbus add-ons often keep the FCU altitude in index 3; try :1 or no index if this stays 0.
   - { id: fcu_alt, label: ALT, group: FCU, format: altitude, read: "(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)", verified: false }
   - { id: fcu_vs, label: V/S, group: FCU, format: vs, read: "(A:AUTOPILOT VERTICAL HOLD VAR, feet/minute)", verified: false }
-  - { id: ap1, label: AP, group: FCU, format: flag, read: "(A:AUTOPILOT MASTER, bool)", verified: false }
-  - { id: athr, label: A/THR, group: FCU, format: flag, read: "(A:AUTOTHROTTLE ACTIVE, bool)", verified: false }
+  # AUTOPILOT MASTER doesn't follow the iniBuilds A380. Don't use (B:AIRLINER_FCU_AP_1): it tracks the
+  # push-button, not the autopilot, so a sidestick disconnect leaves it at 1. L:INI_AP1_ON / L:INI_AP2_ON
+  # found 2026-12-11. AP lights if AP1 or AP2 is engaged.
+  - { id: ap1, label: AP, group: FCU, format: flag, read: "(L:INI_AP1_ON) (L:INI_AP2_ON) or", verified: true }
+  # AUTOTHROTTLE ACTIVE doesn't follow the iniBuilds A380. Don't use (B:AIRLINER_FCU_ATHR): it tracks the
+  # push-button, not the A/THR. L:INI_ATHR_ON stays 0 (perhaps only when A/THR is active, untested in flight).
+  # L:INI_ATHR_LIGHT follows the button's light, i.e. A/THR engaged (armed or active), found 2026-12-11.
+  # FCU_ATHR_TOP_LIGHT also toggles - an alternative if this one misbehaves.
+  - { id: athr, label: A/THR, group: FCU, format: flag, read: "(L:INI_ATHR_LIGHT)", verified: true }
   # Master warning / caution: no standard SimVar exists. Find the iniBuilds L-vars (e.g. in the
   # MobiFlight HubHop A380 list or with the mapping page) and uncomment:
   # - { id: master_warning, label: MASTER WARN, group: Alerts, format: flag, alert: warning, read: "(L:FIND_ME)", verified: false }
