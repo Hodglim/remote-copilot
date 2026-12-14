@@ -1,104 +1,114 @@
 # A380 normal checklists for Remote Copilot.
-# These are generic Airbus-style challenge/response items written from commonly known
-# normal procedures. They are meant to be EDITED to match the iniBuilds A380 manual
-# or your own crew SOPs. Ticking is always manual; autoCheck only colours the dot
+# Follows the FlyByWire A380X normal checklist (29 Nov 2021, "for simulation purposes"):
+# https://github.com/flybywiresim/docs/blob/primary/docs/pilots-corner/a380x/assets/sop/FBW_A380X_Checklist.pdf
+# Wording is kept close to that card, with abbreviations spelled out where it helps the PM.
+# Edit freely to match your own SOPs. Ticking is always manual; autoCheck only colours the dot
 # (green = sim matches the expected response, amber = it does not).
 #
 # autoCheck forms:
 #   { control: <control id>, equals: VALUE | [VALUE, ...] }   (ids/values from config/aircraft/*.yaml)
 #   { telemetry: altFt|iasKt|gsKt|..., min: N, max: N }       (min and/or max)
+# Items that cover more than one switch (e.g. "Signs", "Exterior lights") have no autoCheck,
+# so a single switch can't turn them green on its own. A control the current aircraft doesn't
+# have (e.g. APU in mock mode) just shows no dot.
 
 - id: before-start
   title: Before Start
   items:
-    - { challenge: Cockpit preparation, response: COMPLETED }
-    - { challenge: Gear pins and covers, response: REMOVED }
-    - { challenge: Fuel quantity, response: "__ KG, CHECKED" }
+    - { challenge: Security inspection, response: COMPLETE }
+    - { challenge: Cockpit preparation, response: COMPLETE }
+    - { challenge: Oxygen, response: "__ SET" }
+    - { challenge: Gear pins and covers, response: REMOVE }
+    - { challenge: Fuel quantity, response: "__ KG/LBS +/- __" }
+    - { challenge: Takeoff data, response: SET }
+    - { challenge: Altimeter, response: "__ HPA/INHG SET" }
+    - { challenge: Parking brake, response: SET }
     - { challenge: Signs, response: "ON / AUTO" }
-    - { challenge: ADIRS, response: NAV }
-    - { challenge: Baro REF, response: "__ SET (BOTH)" }
-    - { challenge: Windows and doors, response: CLOSED }
+    - { challenge: Windows and doors, response: CLOSE }
     - { challenge: Beacon, response: "ON", autoCheck: { control: beacon, equals: "ON" } }
-    - { challenge: Parking brake, response: "AS REQUIRED" }
 
 - id: after-start
   title: After Start
   items:
-    - { challenge: Engine anti-ice, response: "AS REQUIRED" }
-    - { challenge: Pitch trim, response: "__ SET" }
-    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers_arm, equals: ARMED } }
-    - { challenge: Flaps, response: "__ SET", autoCheck: { control: flaps, equals: ["1", "2", "3"] } }
-    - { challenge: Flight controls, response: CHECKED }
-    - { challenge: ECAM status, response: CHECKED }
+    - { challenge: Anti ice, response: "AS REQUIRED" }
+    - { challenge: Flight controls, response: CHECK }
+    - { challenge: Rudder trim, response: NEUTRAL }
+    - { challenge: Pitch trim, response: CHECK }
     - { challenge: Ground equipment, response: CLEAR }
 
 - id: before-takeoff
   title: Before Takeoff
   items:
-    - { challenge: Flight controls, response: CHECKED }
-    - { challenge: Flaps, response: "__ SET", autoCheck: { control: flaps, equals: ["1", "2", "3"] } }
-    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers_arm, equals: ARMED } }
+    - { challenge: Flight instruments, response: CHECK }
+    - { challenge: Takeoff briefing, response: CONFIRM }
+    - { challenge: "V1 / VR / V2 / FLEX temp", response: CHECK }
+    - { challenge: Signs, response: "ON" }
+    - { challenge: Spoilers, response: ARM, autoCheck: { control: spoilers_arm, equals: ARMED } }
+    - { challenge: Flaps, response: "T.O", autoCheck: { control: flaps, equals: ["1", "2", "3"] } }
     - { challenge: Autobrake, response: RTO, autoCheck: { control: autobrake, equals: RTO } }
-    - { challenge: Strobe lights, response: "AUTO / ON", autoCheck: { control: strobe, equals: ["AUTO", "ON"] } }
-    - { challenge: Nose light, response: TO, autoCheck: { control: nose_light, equals: TO } }
-    - { challenge: Takeoff configuration, response: "TEST / NORMAL" }
-    - { challenge: Takeoff briefing, response: CONFIRMED }
-    - { challenge: Transponder, response: "TA/RA" }
+    - { challenge: Takeoff config, response: NORMAL }
+    - { challenge: Cabin crew, response: READY }
+    - { challenge: "Pack 1 + 2", response: "AS REQUIRED" }
+    - { challenge: Exterior lights, response: SET }
 
 - id: after-takeoff
-  title: After Takeoff
+  title: After Takeoff / Climb
   items:
     - { challenge: Landing gear, response: UP, autoCheck: { control: gear, equals: UP } }
-    - { challenge: Flaps, response: RETRACTED, autoCheck: { control: flaps, equals: "0" } }
-    - { challenge: Ground spoilers, response: DISARMED, autoCheck: { control: spoilers_arm, equals: DISARMED } }
-    - { challenge: Packs, response: ON }
-    - { challenge: Altimeters, response: "QNH / STD" }
+    - { challenge: Flaps, response: "0", autoCheck: { control: flaps, equals: "0" } }
+    - { challenge: "Pack 1 + 2", response: "ON" }
+    - { challenge: APU master, response: "OFF", autoCheck: { control: apu_master, equals: "OFF" } }
+    - { challenge: Landing lights, response: "OFF", autoCheck: { control: landing_lights, equals: "OFF" } }
+    - { challenge: Altimeter, response: STANDARD SET }
 
 - id: approach
   title: Approach
   items:
-    - { challenge: Briefing, response: CONFIRMED }
-    - { challenge: Altimeters, response: "__ SET (BOTH)" }
-    - { challenge: Seatbelt signs, response: ON }
-    - { challenge: Autobrake, response: "__ SET", autoCheck: { control: autobrake, equals: ["LO", "2", "3", "HI"] } }
-    - { challenge: Landing lights, response: ON, autoCheck: { control: landing_lights, equals: "ON" } }
-    - { challenge: Nose light, response: TO, autoCheck: { control: nose_light, equals: TO } }
+    - { challenge: Cabin crew, response: ADVISE }
+    - { challenge: Landing data, response: SET }
+    - { challenge: Autobrake / BTV, response: "AS REQUIRED" }
+    - { challenge: Landing briefing, response: CONFIRM }
+    - { challenge: ECAM status, response: NORMAL }
+    - { challenge: Altimeter, response: "__ QNH SET" }
+    - { challenge: Landing lights, response: "ON", autoCheck: { control: landing_lights, equals: "ON" } }
+    - { challenge: Minima, response: SET }
+    - { challenge: Seat belts, response: "ON", autoCheck: { control: seatbelts, equals: "ON" } }
 
 - id: landing
   title: Landing
   items:
+    - { challenge: A/THR mode, response: "AS REQUIRED" }
+    - { challenge: Signs, response: "ON" }
     - { challenge: Landing gear, response: DOWN, autoCheck: { control: gear, equals: DOWN } }
-    - { challenge: Ground spoilers, response: ARMED, autoCheck: { control: spoilers_arm, equals: ARMED } }
-    - { challenge: Flaps, response: "__ SET", autoCheck: { control: flaps, equals: ["3", "FULL"] } }
-    - { challenge: ECAM memo, response: "LANDING NO BLUE" }
+    - { challenge: Flaps, response: LDG, autoCheck: { control: flaps, equals: ["3", "FULL"] } }
+    - { challenge: Spoilers, response: ARM, autoCheck: { control: spoilers_arm, equals: ARMED } }
 
 - id: after-landing
   title: After Landing
   items:
-    - { challenge: Ground spoilers, response: DISARMED, autoCheck: { control: spoilers_arm, equals: DISARMED } }
-    - { challenge: Flaps, response: RETRACTED, autoCheck: { control: flaps, equals: "0" } }
-    - { challenge: Landing lights, response: OFF, autoCheck: { control: landing_lights, equals: "OFF" } }
-    - { challenge: Strobe lights, response: AUTO, autoCheck: { control: strobe, equals: "AUTO" } }
-    - { challenge: Nose light, response: TAXI, autoCheck: { control: nose_light, equals: TAXI } }
-    - { challenge: Autobrake, response: DISARMED, autoCheck: { control: autobrake, equals: DISARM } }
-    - { challenge: Transponder, response: "STBY / TA ONLY" }
+    - { challenge: Exterior lights, response: SET }
+    - { challenge: Spoilers, response: DISARM, autoCheck: { control: spoilers_arm, equals: DISARMED } }
+    - { challenge: Flaps, response: "0", autoCheck: { control: flaps, equals: "0" } }
+    - { challenge: APU, response: START }
 
 - id: parking
   title: Parking
   items:
-    - { challenge: Parking brake, response: SET }
-    - { challenge: Engines, response: "SHUT DOWN" }
-    - { challenge: Beacon, response: OFF, autoCheck: { control: beacon, equals: "OFF" } }
-    - { challenge: Seatbelt signs, response: OFF }
-    - { challenge: Fuel pumps, response: OFF }
-    - { challenge: Landing lights, response: OFF, autoCheck: { control: landing_lights, equals: "OFF" } }
+    - { challenge: Parking brake, response: "ON" }
+    - { challenge: Exterior lights, response: "AS REQUIRED" }
+    - { challenge: APU bleed, response: "ON", autoCheck: { control: apu_bleed, equals: "ON" } }
+    - { challenge: All engines, response: "OFF" }
+    - { challenge: Fuel pumps, response: "OFF" }
+    - { challenge: Seat belts, response: "OFF", autoCheck: { control: seatbelts, equals: "OFF" } }
 
 - id: securing
-  title: Securing
+  title: Securing the Aircraft
   items:
-    - { challenge: ADIRS, response: OFF }
-    - { challenge: Oxygen, response: OFF }
-    - { challenge: Emergency lights, response: OFF }
-    - { challenge: Apu bleed and APU, response: OFF }
-    - { challenge: Strobe lights, response: OFF, autoCheck: { control: strobe, equals: "OFF" } }
-    - { challenge: Batteries, response: OFF }
+    - { challenge: ADIRS, response: "OFF" }
+    - { challenge: Oxygen, response: "OFF" }
+    - { challenge: APU bleed, response: "OFF", autoCheck: { control: apu_bleed, equals: "OFF" } }
+    - { challenge: Emergency exit lights, response: "OFF" }
+    - { challenge: Signs, response: "OFF" }
+    - { challenge: APU, response: "OFF", autoCheck: { control: apu_master, equals: "OFF" } }
+    - { challenge: All 3 laptops, response: "OFF" }
+    - { challenge: All 4 batteries, response: "OFF" }
