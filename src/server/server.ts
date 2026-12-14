@@ -11,6 +11,8 @@ import { ControlEngine } from './controls/controlEngine';
 import { ChecklistEngine } from './checklists/checklistEngine';
 import { ReadoutEngine } from './readouts/readoutEngine';
 import { CueEngine, type CueOut } from './monitoring/cueEngine';
+import { ChecklistPrompter } from './monitoring/checklistPrompter';
+import { FlightRecorder } from './monitoring/flightRecorder';
 import { PA_ANNOUNCEMENTS } from '../shared/calls';
 import type { MappingApi, SaveRequest } from './mapping/mappingApi';
 import { createAuth } from './auth/auth';
@@ -88,6 +90,14 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     telemetry: () => telemetry,
   });
   let checklistsJson = JSON.stringify(checklists.view());
+  /** Which lists were complete at the last refresh, to announce "X checklist complete" once. */
+  let completeIds = new Set(checklists.view().lists.filter(l => l.complete).map(l => l.id));
+  const prompter = new ChecklistPrompter();
+  const recorder = new FlightRecorder(() => ({
+    origin: routeState.route?.origin.ident ?? null,
+    destination: routeState.route?.destination.ident ?? null,
+    plan: routeState.route?.plan,
+  }));
 
   // Engine objects are live and mutated in place (R9): every message is serialised
   // synchronously in send/broadcast, so no stale/shared references escape.
@@ -105,6 +115,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       telemetry,
       controls: controlsPartial(),
       checklists: checklists.view(),
+      debrief: recorder.current(),
       route: routeState,
       clients: sockets.size,
       briefing,
@@ -135,6 +146,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     if (json === checklistsJson) return;
     checklistsJson = json;
     broadcast({ checklists: view });
+    const nowComplete = new Set(view.lists.filter(l => l.complete).map(l => l.id));
+    const finished = view.lists.filter(l => l.complete && !completeIds.has(l.id));
+    completeIds = nowComplete;
+    pushCues(finished.map(l => ({ kind: 'ok', text: `${l.title} checklist complete` })));
   }
 
   // ---- cues ----
@@ -191,24 +206,58 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     if (s === 'disconnected') {
       telemetry = null;
       telemetryDirty = false;
-      cueEngine.reset();
+      resetFlightMonitors();
     }
     broadcast(s === 'disconnected' ? { sim: s, telemetry: null } : { sim: s });
     if (s === 'disconnected') refreshChecklists();
   };
   const onAircraft = (title: string | null) => {
     aircraftTitle = title;
-    cueEngine.reset();
+    resetFlightMonitors();
     // The engine already emitted 'changed' synchronously; send controls with the aircraft instead.
     controlsDirty = false;
     broadcast({ aircraft: aircraftPartial(), controls: controlsPartial() });
     refreshChecklists();
   };
+  function resetFlightMonitors(): void {
+    cueEngine.reset();
+    prompter.reset();
+    const before = recorder.current();
+    recorder.reset();
+    if (recorder.current() !== before) broadcast({ debrief: recorder.current() });
+  }
   const onTelemetry = (t: Telemetry) => {
     telemetry = t;
-    pushCues(cueEngine.update({
-      t, briefing, control: (id) => controls.valueOf(id), selectedAltFt: readouts.value('fcu_alt'),
-    }));
+    const now = Date.now();
+    const control = (id: string) => controls.valueOf(id);
+    const fired = cueEngine.update({ t, briefing, control, selectedAltFt: readouts.value('fcu_alt') });
+    let debriefChanged = false;
+    for (const c of fired) debriefChanged = recorder.noteCue(c) || debriefChanged;
+    pushCues(fired);
+
+    // Checklist prompts: select the list on every dashboard and say so in the callout bar.
+    const lists = checklists.view().lists;
+    const prompts = prompter.update({
+      t, nowMs: now, control, briefing,
+      isComplete: (id) => lists.find(l => l.id === id)?.complete ?? null,
+    });
+    for (const p of prompts) {
+      checklists.activate(p.listId);
+      const title = lists.find(l => l.id === p.listId)!.title;
+      pushCues([{ kind: 'action', text: `${title} checklist`, detail: p.detail }]);
+    }
+
+    const wasComplete = recorder.current()?.status === 'complete';
+    debriefChanged = recorder.update({ t, nowMs: now, control, limits: controls.limits() }) || debriefChanged;
+    const d = recorder.current();
+    const justCompleted = d?.status === 'complete' && !wasComplete;
+    if (justCompleted) recorder.setChecklists(checklists.view().lists.map(l => ({ id: l.id, title: l.title, complete: l.complete })));
+    if (debriefChanged || justCompleted) broadcast({ debrief: d });
+    if (justCompleted) {
+      const td = d!.touchdown;
+      pushCues([{ kind: 'ok', text: 'Flight complete - debrief ready',
+        ...(td ? { detail: `Touchdown ${td.vsFpm} fpm${td.g !== null ? `, ${td.g.toFixed(2)} G` : ''}` } : {}) }]);
+    }
     telemetryDirty = true;
     if (telemetryTimer === null) flushTelemetry();
     refreshChecklists();

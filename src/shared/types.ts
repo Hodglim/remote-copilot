@@ -6,6 +6,8 @@ export interface Telemetry {
   onGround?: boolean;
   /** Total fuel on board, kg. */
   fuelKg?: number;
+  /** Vertical load factor (1 = level flight). */
+  gForce?: number;
 }
 export type ControlKind = 'toggle' | 'multi' | 'lever';
 export type Capability = 'full' | 'readOnly' | 'writeOnly';
@@ -100,6 +102,27 @@ export interface AppState {
   briefing?: Briefing;
   /** Newest first, at most CUE_HISTORY. */
   cues?: Cue[];
+  /** The current or last flight's debrief; null before the first flight. */
+  debrief?: Debrief | null;
   readouts?: ReadoutsState;
   radio?: RadioState;
+}
+
+/** One flight, from first taxi (or from load, if the sim started airborne) to engines off at the gate. */
+export interface Debrief {
+  status: 'taxi' | 'airborne' | 'landed' | 'complete';
+  origin: string | null; destination: string | null;
+  /** Epoch ms; null = not reached (or the sim started past it). */
+  blockOffAt: number | null; takeoffAt: number | null; landingAt: number | null; blockOnAt: number | null;
+  takeoffFuelKg: number | null; landingFuelKg: number | null; plannedLandingFuelKg: number | null; units: 'kg' | 'lb';
+  maxAltFt: number; airDistanceNm: number;
+  touchdown: { vsFpm: number; g: number | null; iasKt: number; bounces: number } | null;
+  gates: { ft: number; stable: boolean; detail?: string }[];
+  goArounds: number;
+  rejectedTakeoff: boolean;
+  /** Times the flap limit speed was exceeded, and by how much at worst. */
+  flapOverspeeds: number; maxFlapOverKt: number;
+  callouts: number;
+  /** Filled in at the end of the flight. */
+  checklists: { id: string; title: string; complete: boolean }[];
 }

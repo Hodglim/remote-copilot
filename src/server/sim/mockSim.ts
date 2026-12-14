@@ -22,10 +22,10 @@ export interface MockOptions {
 /** Mock full-profile numbers (roughly A380-like). */
 const FULL = {
   holdS: 15, rollAccelKtS: 3, vr: 150, climbFpm: 2500, maxDescentFpm: 3500, glideFtPerNm: 318,
-  accelKtS: 2, rolloutDecelKtS: 4, parkedS: 20, defaultCruiseFt: 35000, defaultFuelKg: 180_000,
+  accelKtS: 2, rolloutDecelKtS: 4, parkedS: 40, taxiS: 20, taxiKt: 12, flareAglFt: 50, flareFpm: 150, aimNm: 0.7, defaultCruiseFt: 35000, defaultFuelKg: 180_000,
   burnKgH: { ground: 1_500, climb: 18_000, cruise: 11_000, descent: 3_000 },
 };
-type FullPhase = 'hold' | 'roll' | 'air' | 'rollout' | 'parked';
+type FullPhase = 'hold' | 'taxi' | 'roll' | 'air' | 'rollout' | 'taxiIn' | 'parked';
 
 const READ_RE = /^\s*\(L:([A-Za-z0-9_]+)\s*(?:,[^)]*)?\)\s*$/;
 const WRITE_RE = /^\s*(-?\d+(?:\.\d+)?)\s*\(>L:([A-Za-z0-9_]+)\s*(?:,[^)]*)?\)\s*$/;
@@ -71,6 +71,8 @@ export class MockSim extends EventEmitter<SimEvents> implements SimSource {
   private alt = 0;
   private vs = 0;
   private fuel: number = FULL.defaultFuelKg;
+  /** Sink rate at the moment of touchdown, for one sample's G-force spike. */
+  private touchdownFpm: number | null = null;
 
   constructor(opts: MockOptions = {}) {
     super();
@@ -293,7 +295,12 @@ export class MockSim extends EventEmitter<SimEvents> implements SimSource {
 
     switch (this.phase) {
       case 'hold':
-        if (this.phaseT >= FULL.holdS) this.setPhase('roll');
+        this.setVar('MOCK_BEACON', 1); // engines running
+        if (this.phaseT >= FULL.holdS) this.setPhase('taxi');
+        break;
+      case 'taxi':
+        this.ias = this.phaseT >= FULL.taxiS ? 0 : FULL.taxiKt;
+        if (this.phaseT >= FULL.taxiS + 5) this.setPhase('roll');
         break;
       case 'roll':
         this.ias += FULL.rollAccelKtS * dt;
@@ -301,9 +308,12 @@ export class MockSim extends EventEmitter<SimEvents> implements SimSource {
         if (this.ias >= FULL.vr) this.setPhase('air');
         break;
       case 'air': {
-        const glide = elevD + remaining * FULL.glideFtPerNm;
+        // 3-degree path aimed a little short of the destination point, then a gentle flare.
+        const glide = Math.max(elevD, elevD + (remaining - FULL.aimNm) * FULL.glideFtPerNm);
         let next = Math.min(cruise, this.alt + (FULL.climbFpm * dt) / 60, glide);
         next = Math.max(next, this.alt - (FULL.maxDescentFpm * dt) / 60);
+        // Flare: once the next step would be below flare height, sink no faster than flareFpm.
+        if (remaining < 3 && next - elevD < FULL.flareAglFt) next = Math.max(next, this.alt - (FULL.flareFpm * dt) / 60);
         this.vs = dt > 0 ? ((next - this.alt) / dt) * 60 : 0;
         this.alt = next;
         const descending = this.vs < -100;
@@ -311,12 +321,18 @@ export class MockSim extends EventEmitter<SimEvents> implements SimSource {
           : this.alt < 10_000 ? 250 : descending ? 290 : this.vs > 100 ? 300 : 280;
         this.ias += Math.max(-FULL.accelKtS * dt, Math.min(FULL.accelKtS * dt, target - this.ias));
         burn = this.vs > 100 ? FULL.burnKgH.climb : descending ? FULL.burnKgH.descent : FULL.burnKgH.cruise;
-        if (remaining <= 0.05 || (remaining < 2 && this.alt <= elevD + 1)) { this.alt = elevD; this.vs = 0; this.setPhase('rollout'); }
+        if (remaining <= 0.05 || (remaining < 2 && this.alt <= elevD + 0.5)) {
+          this.touchdownFpm = this.vs;
+          this.alt = elevD; this.vs = 0; this.setPhase('rollout');
+        }
         break;
       }
       case 'rollout':
         this.ias = Math.max(0, this.ias - FULL.rolloutDecelKtS * dt);
-        if (this.ias <= 5) { this.ias = 0; this.setPhase('parked'); }
+        if (this.ias <= FULL.taxiKt) { this.ias = FULL.taxiKt; this.setPhase('taxiIn'); }
+        break;
+      case 'taxiIn':
+        if (this.phaseT >= FULL.taxiS) { this.ias = 0; this.setVar('MOCK_BEACON', 0); this.setPhase('parked'); }
         break;
       case 'parked':
         if (this.phaseT >= FULL.parkedS) { this.resetFull(); return this.tickFull(); }
@@ -343,7 +359,9 @@ export class MockSim extends EventEmitter<SimEvents> implements SimSource {
       altFt: this.alt, hdgDeg: this.trackDeg, iasKt: this.ias, vsFpm: this.vs, gsKt: gs,
       lat: this.lat, lon: this.lon, trackDeg: this.trackDeg,
       aglFt: agl, onGround: !airborne, fuelKg: this.fuel,
+      gForce: this.touchdownFpm !== null ? 1 + Math.abs(this.touchdownFpm) / 600 : 1,
     });
+    this.touchdownFpm = null;
   }
 
   private setPhase(p: FullPhase): void { this.phase = p; this.phaseT = 0; }

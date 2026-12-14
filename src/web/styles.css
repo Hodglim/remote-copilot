@@ -284,3 +284,23 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); }
 .call-btn.pa:not(:disabled):hover { border-color: var(--accent); }
 .cabin-toggle { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--dim); margin-bottom: 8px; }
 .fix-label.vnav span { color: #c792ea; }
+
+/* ---- Debrief ---- */
+.debrief .ctl-group-title { margin-top: 14px; }
+.dbf-status { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 6px;
+  border: 1px solid var(--border); font: 700 15px var(--font); }
+.dbf-status.st-complete { border-color: var(--ok); color: var(--ok); }
+.dbf-route { font: 600 13px var(--mono); color: var(--dim); }
+.dbf-landing { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.dbf-big { font: 700 22px var(--mono); }
+.dbf-badge { font: 700 12px var(--font); padding: 3px 8px; border-radius: 4px; border: 1px solid currentColor; }
+.tone-good { color: var(--ok); }
+.tone-ok { color: var(--accent); }
+.tone-warn { color: var(--warn); }
+.tone-bad { color: var(--bad); }
+.dbf-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.dbf-list li { padding: 3px 0; }
+.dbf-list li.ok .dbf-mark { color: var(--ok); }
+.dbf-list li.bad .dbf-mark { color: var(--bad); }
+.dbf-list li.warn .dbf-mark { color: var(--warn); }
+.dbf-mark { display: inline-block; width: 20px; }

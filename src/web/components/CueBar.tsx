@@ -45,7 +45,7 @@ export function CueBar({ cues: maybeCues, cabinAudio, calloutChime = false }: Pr
     <section class={`area cues cue-bar${newest ? ` kind-${newest.kind}` : ''}${fresh ? ' fresh' : ''}`} aria-live="polite">
       {newest ? (
         <div class="cue-main">
-          <span class="cue-kind">{KIND_LABEL[newest.kind]}</span>
+          <span class="cue-kind">{kindLabel(newest)}</span>
           <span class="cue-text">{newest.text}</span>
           {newest.detail && <span class="cue-detail">{newest.detail}</span>}
         </div>
@@ -74,3 +74,8 @@ export function CueBar({ cues: maybeCues, cabinAudio, calloutChime = false }: Pr
 const KIND_LABEL: Record<Cue['kind'], string> = {
   call: 'CALL', action: 'DO', ok: 'GATE', warn: 'CHECK', pa: 'CABIN',
 };
+
+/** Green cues are either approach gates or "done" news (checklist complete, flight complete). */
+export function kindLabel(c: Cue): string {
+  return c.kind === 'ok' && !/^\d+ - /.test(c.text) ? 'DONE' : KIND_LABEL[c.kind];
+}
