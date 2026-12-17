@@ -29,7 +29,13 @@ You keep talking over Google Meet as usual. Your friend installs nothing.
      https://github.com/MobiFlight/MobiFlight-WASM-Module/releases and unzip it into your MSFS 2024
      Community folder.
    - Restart MSFS after installing.
-3. **cloudflared** (Cloudflare's free tunnel, gives your friend a public https link). In a terminal:
+3. **Tailscale** (free; gives your friend a public https link that stays the same every session).
+   - Install it from https://tailscale.com/download and sign in (a Google or Microsoft account is fine).
+   - The first time you run `npm run tunnel`, Tailscale prints a link asking you to enable **Funnel**
+     (and HTTPS) for your account. Open it, approve, and the tunnel carries on. You only do this once.
+   - Your friend does **not** need Tailscale - they just open the link.
+4. *Optional fallback:* **cloudflared** (Cloudflare's free quick tunnel, no account, but a new random
+   link every run). Only needed if you want a backup to Tailscale:
 
    ```
    winget install --id Cloudflare.cloudflared
@@ -78,20 +84,36 @@ Then open `config\local.yaml` in a text editor and fill it in:
    After a few seconds it prints a green line:
 
    ```
-   Share this URL in Meet chat: https://something-random.trycloudflare.com
+   Share this URL in Meet chat: https://your-pc.tailxxxxxx.ts.net
    ```
 
 5. Paste that URL into the Meet chat. Tell your friend the password (say it, or send it separately).
-   The URL is different every time you run the tunnel.
+   With Tailscale the URL is the same every session, so your friend can bookmark it - but it only works
+   while `npm run tunnel` is running.
 6. You can open the dashboard yourself at http://localhost:8080 (same password).
 
 To finish: press **Ctrl+C** in both terminals. Closing the tunnel immediately cuts off the public link.
 
-### Optional: a fixed link (named tunnel)
+Because the address never changes, anyone who learns it can reach the login page while the tunnel is up:
+keep a strong password.
 
-The quick tunnel above needs no account but gives a new URL each time. If you own a domain that is on
-Cloudflare, you can set up a *named tunnel* once and get a permanent address like
-`https://copilot.yourdomain.com`:
+### Backup: Cloudflare quick tunnel
+
+If Tailscale isn't working, run this instead of `npm run tunnel` (needs cloudflared, see section 1):
+
+```
+npm run tunnel:cloudflare
+```
+
+It prints a random `https://something-random.trycloudflare.com` link that changes every run. (If Tailscale
+isn't installed at all, `npm run tunnel` uses Cloudflare by itself.) Quick tunnels have no uptime
+guarantee: if the link gives "server not found" even after 30 seconds, Cloudflare's quick-tunnel service
+is having problems - use Tailscale.
+
+### Optional: a fixed Cloudflare link (named tunnel)
+
+If you own a domain that is on Cloudflare, you can instead set up a *named tunnel* once and get a
+permanent address like `https://copilot.yourdomain.com`:
 
 ```
 cloudflared tunnel login
@@ -229,11 +251,19 @@ the mapping page.
 
 **"LINK LOST" in the header**
 The browser lost its connection to your PC. It reconnects by itself. If it doesn't: check `npm start`
-and `npm run tunnel` are both still running. If you restarted the tunnel, the URL changed - send the new
-one.
+and `npm run tunnel` are both still running. (With the Cloudflare backup, restarting the tunnel changes
+the URL - send the new one.)
 
-**`npm run tunnel` says cloudflared is not installed**
-Run `winget install --id Cloudflare.cloudflared`, close and reopen the terminal, try again.
+**`npm run tunnel` says Tailscale is not connected**
+Open Tailscale from the Start menu or tray icon, sign in / click Connect, and run it again.
+
+**`npm run tunnel` prints a Tailscale link about enabling Funnel**
+Open the link, approve Funnel (and HTTPS certificates) for your account; the tunnel continues by itself.
+The very first time, the address can take a minute or two to start working.
+
+**`npm run tunnel` says no tunnel program found / cloudflared is not installed**
+Install Tailscale (section 1), or for the Cloudflare backup run
+`winget install --id Cloudflare.cloudflared`; close and reopen the terminal, try again.
 
 **Login keeps failing**
 The password is whatever is in `config\local.yaml` (restart `npm start` after changing it).
