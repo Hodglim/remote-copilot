@@ -403,6 +403,24 @@ describe('server', () => {
   });
 
   describe('PM features', () => {
+    it('snapshot has no debrief before the first flight; finishing a checklist is announced once', async () => {
+      await start();
+      const c = await connect();
+      const snap = await c.waitFor((x) => x.type === 'snapshot');
+      if (snap.type !== 'snapshot') throw new Error('unreachable');
+      expect(snap.state.debrief).toBeNull();
+      c.ws.send(JSON.stringify({ type: 'tick', listId: 'before-start', index: 0, ticked: true }));
+      c.ws.send(JSON.stringify({ type: 'tick', listId: 'before-start', index: 1, ticked: true }));
+      const m = await c.waitFor((x) => x.type === 'update' && !!x.partial.cues?.length);
+      if (m.type !== 'update') throw new Error('unreachable');
+      expect(m.partial.cues![0]).toMatchObject({ kind: 'ok', text: 'Before Start checklist complete' });
+      c.ws.send(JSON.stringify({ type: 'tick', listId: 'before-start', index: 1, ticked: false }));
+      c.ws.send(JSON.stringify({ type: 'tick', listId: 'before-start', index: 1, ticked: true }));
+      const again = await c.waitFor((x) => x.type === 'update' && (x.partial.cues?.length ?? 0) > 1);
+      if (again.type !== 'update') throw new Error('unreachable');
+      expect(again.partial.cues!.filter(q => q.text === 'Before Start checklist complete')).toHaveLength(2);
+    });
+
     const send = (c: Client, m: unknown) => c.ws.send(JSON.stringify(m));
     const upd = (key: keyof AppState) => (m: ServerMsg) => m.type === 'update' && key in m.partial;
 

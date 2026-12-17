@@ -43,6 +43,7 @@ const TELEMETRY_VARS: [name: string, unit: string][] = [
   ['PLANE ALT ABOVE GROUND', 'feet'],
   ['SIM ON GROUND', 'bool'],
   ['FUEL TOTAL QUANTITY WEIGHT', 'pounds'],
+  ['G FORCE', 'GForce'],
 ];
 const LB_TO_KG = 0.45359237;
 
@@ -331,6 +332,7 @@ export class SimConnectSim extends EventEmitter<SimEvents> implements SimSource 
           altFt: b.readFloat64(), hdgDeg: b.readFloat64(), iasKt: b.readFloat64(), vsFpm: b.readFloat64(),
           gsKt: b.readFloat64(), lat: b.readFloat64(), lon: b.readFloat64(), trackDeg: b.readFloat64(),
           aglFt: b.readFloat64(), onGround: b.readFloat64() !== 0, fuelKg: b.readFloat64() * LB_TO_KG,
+          gForce: b.readFloat64(),
         };
         this.emit('telemetry', t);
       } else if (d.requestID === REQ_TITLE) {

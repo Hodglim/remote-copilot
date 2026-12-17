@@ -350,6 +350,33 @@ over it while you taxi. The first time an airport is used, the server fetches it
 Overpass service - a big airport can take 30 seconds or more, and the free service is sometimes busy - then
 keeps a copy in `cache\airports` so it's instant afterwards. Small airfields may have little or no taxiway data.
 
+**Checklist prompts.** The callout bar says when each normal checklist is due, and both dashboards jump to
+it in the Checklists tab. A list that's already fully ticked is never prompted, and finishing any list shows
+*<list> checklist complete*.
+
+| Checklist | Prompted when |
+|---|---|
+| After Start / Before Takeoff | you start taxiing (After Start only if it isn't done yet) |
+| After Takeoff / Climb | gear up and flaps 0 (or above 3,000 ft climbing, if gear/flaps can't be read) |
+| Approach | descending through the transition level (10,000 ft if none is set in the briefing) |
+| Landing | gear down and flaps 3 or FULL on the approach |
+| After Landing | 15 seconds after slowing below 30 kt on the ground |
+| Parking | stopped with the beacon off (or stopped for a minute if the beacon can't be read) |
+
+**Debrief tab.** Each flight is recorded from the first taxi to engines off at the gate (beacon off while
+stopped), and the tab fills in as you go. When the flight ends, *Flight complete - debrief ready* shows and
+both dashboards switch to the tab. It shows:
+
+- block and air times, max altitude and distance flown,
+- the touchdown: sink rate with a rating (Smooth up to 120 fpm, Normal to 240, Firm to 360, Hard above),
+  G-force, speed and any bounces,
+- the 1000/500 ft gate results with reasons, go-arounds and a rejected takeoff,
+- flap limit overspeeds, how many callouts were prompted, fuel at landing against the plan and fuel burned,
+- which checklists were completed.
+
+The last debrief stays until you next taxi. It isn't saved anywhere yet: take a screenshot if you want to
+keep it. If the sim disconnects mid-flight, the half-finished debrief is dropped.
+
 ### Finding a variable (iniBuilds A380)
 
 Everything in the PM section of `config\aircraft\inibuilds-a380.yaml` has been checked in the cockpit except
